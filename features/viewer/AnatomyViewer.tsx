@@ -65,7 +65,7 @@ function EmptyViewportOverlay() {   const initialShowcaseActive = useSceneStore(
     return <InitialHeartShowcase specimenId="heart" pulsateMode="heart" />;   }   if (heartEnabled) {
     return null;   }   const hasActiveSystem = Boolean(manifest) && (manifest!.systems.some(s => !hiddenSystems.includes(s.system)) || !hideConnective);
   if (hasActiveSystem || !initialShowcaseActive) {     return null;   }
-  return <InitialHeartShowcase specimenId="heart" pulsateMode="none" />; } function CheckPill({
+  return null; } function CheckPill({
   checked,   onToggle,   title
 }: {   checked: boolean;   onToggle: (e: React.MouseEvent) => void;
   title?: string; }) {   return <span role="checkbox" aria-checked={checked} tabIndex={0} onClick={e => {
@@ -721,7 +721,7 @@ function CompleteAnatomyBottomDock() {   const {     isAr,
               }} className={`mt-3 w-full rounded-lg py-1.5 text-[10.5px] font-black uppercase tracking-wider transition ${isSelected ? "bg-[#d98a96] text-[#0b1120]" : "border border-[#3b4d71] bg-[#131c31] text-[#f1f5f9] hover:border-[#d98a96] hover:bg-[#d98a96] hover:text-[#0b1120]"}`}>                       {isSelected ? at("محدد حالياً ✓", "Selected ✓") : at("اختيار (Select)", "Select")}                     </button>
                   </div>;           })}             </div>
           </div>         </div>}       {}
-      <div dir="ltr" style={{ zIndex: ATLAS_Z.floating, bottom: dockBreakpoint === "mobile" && !dockIsLandscapePhone && dockMobileSheet === "peek" ? ATLAS_LAYOUT_CONFIG.mobileSheet.peekPx + 6 : 0, paddingBottom: dockBreakpoint === "mobile" && !dockIsLandscapePhone && dockMobileSheet === "hidden" ? "calc(env(safe-area-inset-bottom, 0px) + 6px)" : "6px" }} className={`pointer-events-none absolute inset-x-0 flex flex-col items-center px-2 transition-[bottom,opacity] duration-250 ease-out ${dockBreakpoint === "mobile" && !dockIsLandscapePhone && (dockMobileSheet === "half" || dockMobileSheet === "full") ? "opacity-0 pointer-events-none invisible" : "opacity-100"}`}>         {}         <div className="pointer-events-auto mb-1 flex flex-col items-center gap-1">
+      <div dir="ltr" style={{ zIndex: 35, bottom: dockBreakpoint === "mobile" && !dockIsLandscapePhone && dockMobileSheet === "peek" ? ATLAS_LAYOUT_CONFIG.mobileSheet.peekPx + 6 : 0, paddingBottom: dockBreakpoint === "mobile" && !dockIsLandscapePhone && dockMobileSheet === "hidden" ? "calc(env(safe-area-inset-bottom, 0px) + 6px)" : "6px" }} className={`pointer-events-none absolute inset-x-0 flex flex-col items-center px-2 transition-[bottom,opacity] duration-250 ease-out ${dockBreakpoint === "mobile" && !dockIsLandscapePhone && (dockMobileSheet === "half" || dockMobileSheet === "full") ? "opacity-0 pointer-events-none invisible" : "opacity-100"}`}>         {}         <div className="pointer-events-auto mb-1 flex flex-col items-center gap-1">
           {presetViewsOpen && <div className={`flex flex-wrap items-center justify-center gap-1 rounded-2xl border px-2 py-1 shadow-2xl backdrop-blur-xl ${isLight ? "border-[#bae6fd] bg-white/95 text-[#0b1120]" : "border-[#26324d] bg-[#0f172a]/95 text-[#f1f5f9]"}`}>               {([{             id: "anterior",
             label: "Anterior",             ar: "أمامي"           }, {
             id: "left",             label: "Lateral",             ar: "جانبي"
@@ -938,10 +938,17 @@ export function AnatomyViewer({   paused = false }: {
     const controller = new AbortController(); setError(null); loadManifest(genderModel, controller.signal).then(loaded => {
       useAtlasPerfStore.getState().setStage("loading-skeleton");
       void warmAssetWithProgress(`skeletal_${genderModel}.glb`);
-      setLocalManifest(loaded);       setManifest(loaded);       if (!initialRestoredRef.current && genderModel === FIRST_ATLAS) {
-        initialRestoredRef.current = true;       }     }, (err: unknown) => {
+      setLocalManifest(loaded);
+      setManifest(loaded);
+      if (!initialRestoredRef.current && genderModel === FIRST_ATLAS) {
+        initialRestoredRef.current = true;
+        const st = useSceneStore.getState();
+        if (st.hiddenSystems.includes("skeletal")) {
+          st.toggleSystem("skeletal");
+        }
+      }     }, (err: unknown) => {
       if (controller.signal.aborted) return;       setError(err instanceof Error ? err.message : String(err));     });
-    const safetyTimer = window.setTimeout(() => {       setModel3DReady(true);     }, 4500);
+    const safetyTimer = window.setTimeout(() => { setModel3DReady(true); useAtlasPerfStore.getState().setStage("ready"); }, 3500);
     return () => {       controller.abort();       window.clearTimeout(safetyTimer);
     };   }, [genderModel, setManifest, restoreView, setModel3DReady]);   if (error) return <ViewerFallback message={error} isError />;
   if (!manifest) return <ViewerFallback message={atStatic("جارٍ تحميل المجسم التشريحي ثلاثي الأبعاد…", "Loading anatomy…")} />;   return <div ref={container} className="relative h-full w-full touch-manipulation overflow-hidden" style={{     ...(paused ? {
