@@ -367,3 +367,13 @@ body:has(.atlas-root) > header {
 body:has(.atlas-root) > div {
   padding-top: 0 !important;
 }
+
+/* Responsive Viewport & Touch Gesture Isolation */
+.atlas-root {
+  overscroll-behavior: contain;
+  height: 100dvh;
+}
+.atlas-root canvas {
+  touch-action: none !important;
+  overscroll-behavior: contain;
+}

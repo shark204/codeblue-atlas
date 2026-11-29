@@ -23,6 +23,7 @@ import { CHAT_LIMITS, useLayout } from "@/features/layout/useLayout";
 import { ConfirmDialog } from "@/features/common/ConfirmDialog";
 import { PrintSheet } from "@/features/study/PrintSheet";
 import { AnatomyViewer } from "@/features/viewer/AnatomyViewer";
+import { QualitySwitcherPill } from "@/features/viewer/PerfDebugOverlay";
 import { checkStorage, confirmStoragePersists } from "@/lib/localStore";
 import { useStudyStore } from "@/stores/studyStore";
 import { startViewPersistence } from "@/stores/persistView";
@@ -154,7 +155,7 @@ export default function AtlasScreen() {
       dir="ltr"
       className={`atlas-root ${
         isDark ? "atlas-theme-dark" : "atlas-theme-light"
-      } fixed inset-0 top-0 bottom-0 left-0 right-0 z-[100] flex h-[100dvh] w-full overflow-hidden select-none`}
+      } fixed inset-0 top-0 bottom-0 left-0 right-0 z-[100] flex h-[100dvh] w-full overflow-hidden overscroll-none select-none`}
     >
       {splash.visible && <SplashScreen leaving={splash.leaving} />}
       {memoryOpen && (
@@ -345,6 +346,7 @@ function AtlasViewportTopBar({
         </div>
       </div>
       <div className="flex items-center gap-1.5 sm:gap-2">
+        <QualitySwitcherPill />
         <button
           type="button"
           onClick={onToggleLocale}

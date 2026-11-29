@@ -14,7 +14,16 @@ import { IsolationBar } from "./IsolationBar"; import { FULL_CANVAS, LabelOverla
 import { HeartControls } from "./HeartControls"; import { BreathControls } from "./BreathControls"; import { ScanReadout } from "./ScanReadout";
 import { PointerRouting } from "./StudyViews"; import { LassoSelect } from "./LassoSelect"; import { PathwayBar } from "./PathwayBar";
 import { SelectionBar } from "./SelectionBar"; import { StructureMenu, type MenuTarget } from "./StructureMenu"; import { useCaseMarks } from "./useCaseMarks";
-import { ViewpointBar } from "./ViewpointBar"; const SYSTEM_COLOURS: Record<AnatomicalSystem, string> = {   skeletal: "#bf9868",
+import { ViewpointBar } from "./ViewpointBar";
+import { ViewportControls } from "./ViewportControls";
+import { AtlasLoadingBar, PerfDebugOverlay } from "./PerfDebugOverlay";
+import { useQualityStore } from "@/lib/deviceTier";
+import { useAtlasPerfStore } from "@/lib/atlasPerf";
+import { warmAssetWithProgress } from "./ModelLoader";
+import { BottomSheet } from "@/features/layout/BottomSheet";
+import { AtlasDockedPanels } from "@/features/layout/AtlasDockedPanels";
+import { ATLAS_LAYOUT_CONFIG, ATLAS_Z, useAtlasLayout, useAtlasLayoutViewportListener } from "@/stores/useAtlasLayout";
+ const SYSTEM_COLOURS: Record<AnatomicalSystem, string> = {   skeletal: "#bf9868",
   articular: "#38bdf8",   muscular: "#a41e28",   cardiovascular: "#c63d47",
   nervous: "#eedb7a",   lymphatic: "#22c55e",   digestive: "#d48c6f",
   respiratory: "#ebb4be",   renal: "#aa5344",   endocrine: "#c084fc",
@@ -113,7 +122,8 @@ function LeftSelectionInspectorPanel() {   const router = useRouter();   const {
   const panelZoomScale = useInspector3DStore(s => s.panelZoomScale);   const muscleData = useInspector3DStore(s => s.muscleData);   const organData = useInspector3DStore(s => s.organData);
   const boneLandmarks = useInspector3DStore(s => s.boneLandmarks);   const hasNerveInsertion3D = useInspector3DStore(s => s.hasNerveInsertion3D);   const enabled3DToggles = useInspector3DStore(s => s.enabled3DToggles);
   const toggle3DKey = useInspector3DStore(s => s.toggle3DKey);   const set3DKey = useInspector3DStore(s => s.set3DKey);   const hydrate3DToggles = useInspector3DStore(s => s.hydrate3DToggles);
-  const setInspectorPanelOpen = useInspector3DStore(s => s.setInspectorPanelOpen);   useEffect(() => {     hydrate3DToggles();
+  const setInspectorPanelOpen = useInspector3DStore(s => s.setInspectorPanelOpen);
+  const layoutBreakpoint = useAtlasLayout(s => s.breakpoint);   useEffect(() => {     hydrate3DToggles();
   }, [hydrate3DToggles]);   const [dismissedForKey, setDismissedForKey] = useState<string | null>(null);   const [infoDismissedForKey, setInfoDismissedForKey] = useState<string | null>(null);
   const [infoPanelCollapsed, setInfoPanelCollapsed] = useState<boolean>(false);   const [leftPanelCollapsed, setLeftPanelCollapsed] = useState<boolean>(false);   const [undoOriginBtn, setUndoOriginBtn] = useState<"isolate" | "hide" | null>(null);
   const [undoDrawerDismissedKey, setUndoDrawerDismissedKey] = useState<string | null>(null);   const hasHiddenOrgans = hiddenOrganIds.length > 0;   const hasIsolatedOrgans = isolatedOrganIds !== null && isolatedOrganIds.length > 0;
@@ -368,54 +378,7 @@ function LeftSelectionInspectorPanel() {   const router = useRouter();   const {
       window.speechSynthesis.cancel();       const textToSpeak = `${mainTitleEn}${ta2Subtitle ? `. ${ta2Subtitle}` : ""}`;       const utter = new SpeechSynthesisUtterance(textToSpeak);
       utter.lang = "en-US";       utter.rate = 0.92;       window.speechSynthesis.speak(utter);
     } catch {}   };   if (scanActiveInInspector || isSoundMode) return null;
-  return <>       {}       <div dir="ltr" onPointerDown={e => e.stopPropagation()} className="pointer-events-auto touch-manipulation absolute top-0 left-0 right-0 z-35 flex flex-nowrap items-center justify-between gap-1.5 overflow-x-auto no-scrollbar bg-[#0f172a]/95 px-2 py-1 border-b border-[#26324d]">
-        {}         <div className="pointer-events-auto flex shrink-0 flex-nowrap items-center gap-1">           {hasAnyIsolationOrFade && <button type="button" onClick={() => {
-          clearIsolation();           setExplode(0);           if (fadeOthersActive) toggleFadeOthers();
-          if (mobileBodyRegion !== "all") setMobileBodyRegion("all");           fitView();         }} className="inline-flex items-center gap-1.5 rounded-lg border border-[#d98a96] bg-[#131c31] px-2.5 py-1 text-[11px] font-black text-[#d98a96] shadow transition hover:bg-[#d98a96] hover:text-[#0b1120]" title={at("العودة للمشهد الكامل (Back)", "Return to full model (Esc)")}>
-              <ArrowLeft size={13} />               <span>{at("رجوع (Back)", "Back")}</span>             </button>}
-          <button type="button" onClick={() => {           useHeartStore.setState({             enabled: false,
-            sound: false           });           useBreathStore.setState({
-            enabled: false,             sound: false           });
-          useScanStore.setState({             enabled: false           });
-          useSceneStore.getState().hideAllSystems();         }} className="inline-flex items-center gap-1.5 rounded-lg border border-[#26324d] bg-[#131c31] px-2.5 py-1 text-[10.5px] font-bold text-[#f1f5f9] shadow transition hover:border-[#d98a96] hover:text-[#d98a96]" title={at("العودة لشاشة الأطلس الرئيسية (Home)", "Return to Atlas Home")}>             <Home size={12} className="text-[#d98a96]" />
-            <span>{at("الرئيسية", "Home")}</span>           </button>           {(hasHiddenOrgans || hasIsolatedOrgans) && <button type="button" onClick={undoLastStep} className="inline-flex items-center gap-1 rounded-lg border border-[#26324d] bg-[#131c31] px-2 py-1 text-[10.5px] font-bold text-[#f1f5f9] shadow transition hover:border-[#d98a96] hover:text-[#d98a96]" title={at("تراجع عن آخر خطوة (Undo)", "Undo last step (Z)")}>
-              <Undo2 size={12} className="text-[#d98a96]" />               <span className="hidden sm:inline">{at("تراجع", "Undo")}</span>             </button>}
-          {hasAnyResettableChanges && <button type="button" onClick={() => {           unhideAll();           clearIsolation();
-          clearGhosting();           setExplode(0);           fitView();
-        }} className="inline-flex items-center gap-1 rounded-lg border border-[#26324d] bg-[#131c31] px-2 py-1 text-[10.5px] font-bold text-[#f1f5f9] shadow transition hover:border-[#d98a96] hover:text-[#d98a96]" title={at("إعادة ضبط جميع الأجزاء المخفية والشفافة (Reset)", "Reset all hidden/faded structures")}>               <RotateCcw size={12} className="text-[#d98a96]" />               <span className="hidden sm:inline">{at("إعادة ضبط", "Reset")}</span>
-            </button>}           {isNervousSystemOpen && <button type="button" onClick={toggleNervousBodyContext} className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10.5px] font-bold shadow transition ${hasNervousBodyModel ? "border-[#d98a96] bg-[#1e293b] text-[#f1f5f9] hover:bg-[#26324d]" : "border-[#26324d] bg-[#131c31] text-[#94a3b8] hover:border-[#3b4d71] hover:text-[#f1f5f9]"}`} title={at("إظهار أو إخفاء مجسم الجسم الخارجي", "Show or Hide Outer 3D Body Model")}>               {hasNervousBodyModel ? <Eye size={12} className="text-[#d98a96]" /> : <EyeOff size={12} className="text-[#94a3b8]" />}
-              <span>                 {hasNervousBodyModel ? at("إخفاء المجسم الخارجي", "Hide Outer 3D Body") : at("إظهار المجسم الخارجي", "Show Outer 3D Body")}               </span>
-            </button>}           {(isReproductiveSystemOpen || !hiddenSystems.includes("endocrine")) && <div className="inline-flex items-center gap-1 rounded-lg border border-[#26324d] bg-[#0b1120] p-0.5">               <button type="button" onClick={() => switchReproductiveGender("male")} className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold transition ${genderModel === "male" ? "bg-[#d98a96] text-[#0b1120]" : "text-[#94a3b8] hover:text-[#f1f5f9]"}`}>
-                <Users size={11} />                 <span>{at("ذكري", "Male")}</span>               </button>
-              <button type="button" onClick={() => switchReproductiveGender("female")} className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold transition ${genderModel === "female" ? "bg-[#d98a96] text-[#0b1120]" : "text-[#94a3b8] hover:text-[#f1f5f9]"}`}>                 <Users size={11} />                 <span>{at("أنثوي", "Female")}</span>
-              </button>             </div>}           {}
-          <div className="flex md:hidden items-center gap-1 pl-1 border-l border-[#26324d]">             {MOBILE_BODY_REGIONS.map(reg => {             const active = mobileBodyRegion === reg.id;
-            return <button key={reg.id} type="button" onClick={() => setMobileBodyRegion(reg.id)} className={`touch-manipulation shrink-0 rounded-lg border px-2 py-0.5 text-[9.5px] font-black whitespace-nowrap transition ${active ? "border-emerald-400 bg-emerald-500 text-slate-950" : "border-[#26324d] bg-[#131c31] text-[#f1f5f9] hover:border-cyan-400"}`}>                   {at(reg.ar, reg.en)}                 </button>;
-          })}           </div>         </div>
-        {}         {breadcrumbItems.length > 0 && <div className="pointer-events-auto hidden md:flex flex-1 items-center justify-end overflow-x-auto no-scrollbar py-0.5">             {isSelectionIsolated ? <div className="inline-flex items-center gap-2 rounded-lg border border-[#3b4d71] bg-[#131c31] px-3 py-0.5 text-[11px]">
-                <span className="font-black text-[#d98a96]">                   {activeCaToolTab === "oi" ? "O/I Mode" : activeCaToolTab === "nerves" ? "Nerves Mode" : activeCaToolTab === "arteries" ? "Arteries Mode" : "Isolate Mode"}                 </span>
-                <span className="text-[#f1f5f9]">{activeBreadcrumbGroup ?? mainTitleEn}</span>               </div> : <div className="inline-flex items-center gap-1 whitespace-nowrap">                 {breadcrumbItems.map((crumb, idx) => {
-            const isActiveCrumb = activeBreadcrumbGroup !== null ? activeBreadcrumbGroup.toLowerCase() === crumb.node.toLowerCase() : crumb.isCurrent;             return <div key={`${crumb.node}-${idx}`} className="inline-flex items-center gap-1">                       {idx > 0 && <span className="text-[10px] font-bold text-[#94a3b8]/60">›</span>}
-                      <button type="button" onClick={() => {                 if (idx === breadcrumbItems.length - 1 && organ) {                   selectOrgan(organ.organ_id, false);
-                  focusOnOrgan(organ.organ_id);                 } else {                   selectBreadcrumbGroup(crumb.node);
-                }               }} className={`rounded px-1.5 py-0.5 text-[9.5px] sm:text-[10px] font-extrabold tracking-wider uppercase transition ${isActiveCrumb ? "border-b-2 border-[#d98a96] bg-[#131c31] text-[#f1f5f9]" : "text-[#94a3b8] hover:bg-[#131c31] hover:text-[#f1f5f9]"}`} title={at(`تحديد مجموعة: ${crumb.label}`, `Select group: ${crumb.label}`)}>                         {crumb.label}
-                      </button>                     </div>;           })}
-              </div>}           </div>}       </div>
-      {}       {isOpen && <div dir="ltr" onPointerDown={e => e.stopPropagation()} className="pointer-events-none touch-manipulation absolute left-1 sm:left-3 top-9 sm:top-11 z-30 flex items-start gap-0">           {}
-          <div onWheel={e => e.stopPropagation()} className="pointer-events-auto flex w-[48vw] max-w-[196px] sm:w-80 md:w-[345px] sm:max-w-none max-h-[43dvh] sm:max-h-[calc(100dvh-110px)] flex-col overflow-hidden rounded-2xl sm:rounded-l-2xl sm:rounded-r-none sm:rounded-br-2xl border border-[#26324d] bg-[#0b1120]/96 text-left shadow-2xl md:backdrop-blur-xl">           {}           <div className="flex items-center justify-between gap-1 border-b border-[#26324d] bg-[#0f172a] px-2 py-1.5">
-            <div className="flex items-center gap-1 min-w-0 flex-1">               <button type="button" onClick={() => {               setDismissedForKey(contextKey);
-              setInfoDismissedForKey(contextKey);               setInspectorPanelOpen(false);               if (organ) clearSelection();
-            }} title={at("رجوع للمجسم (Back)", "Back to 3D Model")} className="inline-flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-md border border-[#26324d] bg-cyan-500/20 text-[#f1f5f9] shadow-xs transition hover:bg-cyan-500/40 hover:text-white">                 <ArrowLeft size={11} />               </button>
-              <span className="break-words whitespace-normal leading-tight text-[9px] sm:text-[10px] font-black uppercase tracking-wide text-[#d98a96]">                 {headerTitle}               </span>
-            </div>             <div className="flex items-center gap-1">               {isReproductiveSystemOpen && <button type="button" onClick={() => switchReproductiveGender()} className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[8.5px] font-black transition ${genderModel === "female" ? "border-pink-400/80 bg-pink-500/30 text-white hover:bg-pink-500/45" : "border-sky-400/80 bg-sky-500/30 text-white hover:bg-sky-500/45"}`} title={at("التبديل بين الجهاز التناسلي الذكري والأنثوي", "Switch between Male & Female Reproductive System")}>
-                  <Users size={10} className="shrink-0" />                   <span>                     {genderModel === "male" ? at("ذكري / أنثوي", "Male / Female") : at("أنثوي / ذكري", "Female / Male")}
-                  </span>                 </button>}               {isNervousSystemOpen && <button type="button" onClick={toggleNervousBodyContext} className={`inline-flex items-center gap-0.5 rounded border px-1.5 py-0.5 text-[8.5px] font-black transition ${hasNervousBodyModel ? "border-[#26324d] bg-amber-500/25 text-[#f1f5f9] hover:bg-amber-500/40" : "border-[#26324d] bg-[#1e293b] text-white hover:border-[#26324d] hover:text-white"}`}>
-                  {hasNervousBodyModel ? <Eye size={10} /> : <EyeOff size={10} />}                   <span>{hasNervousBodyModel ? at("بمجسم", "Body") : at("لوحدها", "Alone")}</span>                 </button>}
-              <button type="button" onClick={() => setLeftPanelCollapsed(prev => !prev)} title={leftPanelCollapsed ? at("توسيع", "Expand") : at("تصغير", "Minimize")} className="inline-flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded border border-[#26324d] bg-[#1e293b] text-[#f1f5f9] transition hover:border-[#d98a96]">                 <ChevronDown size={11} className={`transition-transform duration-200 ${leftPanelCollapsed ? "" : "rotate-180"}`} />               </button>
-              <button type="button" onClick={() => {               lastInspectedOrganIdRef.current = null;               setDismissedForKey(contextKey);
-              setInspectorPanelOpen(false);               if (organ) clearSelection();             }} title={at("إغلاق", "Close")} className="inline-flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded border border-rose-400/55 bg-rose-500/30 text-white transition hover:bg-rose-500/55">
-                <X size={10} />               </button>             </div>
-          </div>           {!leftPanelCollapsed && (selectedOrganIds.length > 0 || hasHiddenOrgans || hasIsolatedOrgans) && <div className="flex sm:hidden flex-col gap-1 border-b border-[#26324d] bg-[#131c31] px-2 py-1">               <div className="flex items-center gap-1">
+  const boneMapNode = <>{(selectedOrganIds.length > 0 || hasHiddenOrgans || hasIsolatedOrgans) && <div className="flex sm:hidden flex-col gap-1 border-b border-[#26324d] bg-[#131c31] px-2 py-1">               <div className="flex items-center gap-1">
                 <button type="button" onClick={() => {               if (isSelectionIsolated) {                 clearIsolation();
               } else {                 setUndoOriginBtn("isolate");                 setUndoDrawerDismissedKey(null);
                 isolateSelection();               }             }} className={`flex-1 rounded border px-1.5 py-0.5 text-center text-[8.5px] font-black uppercase tracking-wider transition ${isSelectionIsolated ? "border-[#d98a96] bg-[#d98a96] text-[#0b1120]" : "border-[#26324d] bg-[#0b1120] text-[#f1f5f9]"}`}>
@@ -428,7 +391,7 @@ function LeftSelectionInspectorPanel() {   const router = useRouter();   const {
                       </span>                     </button>                     <button type="button" onClick={() => setUndoDrawerDismissedKey(currentUndoStateKey)} className="inline-flex h-4.5 w-4.5 items-center justify-center rounded-md border border-rose-400/55 bg-rose-500/30 text-white">
                       <X size={10} />                     </button>                   </div>
                 </div>}             </div>}           {}
-          <div onWheel={e => e.stopPropagation()} className={`${leftPanelCollapsed ? "hidden" : ""} atlas-scrollbar flex-1 space-y-2 overflow-y-auto overscroll-contain p-2 sm:p-2.5 text-[10.5px]`}>             {}             {(multiSelectMode || activeBreadcrumbGroup !== null && selectedOrganIds.length > 1) && <div className="rounded-xl border border-[#d98a96]/50 bg-[#0b1120] p-2.5 shadow-inner space-y-2">
+          <div onWheel={e => e.stopPropagation()} className={`atlas-scrollbar flex-1 space-y-2 overflow-y-auto overscroll-contain p-2 sm:p-2.5 text-[10.5px]`}>             {}             {(multiSelectMode || activeBreadcrumbGroup !== null && selectedOrganIds.length > 1) && <div className="rounded-xl border border-[#d98a96]/50 bg-[#0b1120] p-2.5 shadow-inner space-y-2">
                 <div className="flex items-center justify-between border-b border-[#26324d] pb-1.5">                   <div>                     <h3 className="text-sm font-black tracking-tight text-white">
                       {multiSelectMode ? at("تحديد متعدد (Multiple Selection)", "Multiple Selection") : activeBreadcrumbGroup}                     </h3>                     <p className="text-[9px] font-semibold text-[#d98a96]">
                       {selectedOrganIds.length} {at("عنصر محدد", "structures selected")}                     </p>                   </div>
@@ -544,29 +507,8 @@ function LeftSelectionInspectorPanel() {   const router = useRouter();   const {
                                         </div>                                       </div>;                         })}
                                 </div>                               </div>;                   });
                 })()}                       </div>}                   </>}
-              </div>}           </div>           </div>
-          {}           {(selectedOrganIds.length > 0 || hasHiddenOrgans || hasIsolatedOrgans) && <div className="pointer-events-auto relative hidden sm:flex sm:w-[88px] shrink-0 flex-col overflow-visible rounded-r-xl border border-l-0 border-[#26324d] bg-[#0f172a]/96 shadow-2xl backdrop-blur-xl">               <div className="relative flex items-center">
-                <button type="button" onClick={() => {             if (isSelectionIsolated) {               clearIsolation();
-            } else {               setUndoOriginBtn("isolate");               setUndoDrawerDismissedKey(null);
-              isolateSelection();             }           }} className={`w-full rounded-tr-xl border-b border-[#26324d] px-2 py-2 text-left text-[8.5px] sm:text-[9px] font-black uppercase tracking-wider transition ${isSelectionIsolated ? "bg-[#d98a96] text-[#0b1120]" : "text-[#f1f5f9] hover:bg-[#1e293b] hover:text-[#d98a96]"}`} title={at("عزل الجزء المحدد بمفرده (Isolate)", "Isolate selected structure(s) (I)")}>
-                  {at("عزل · ISOLATE", "ISOLATE")}                 </button>                 {showIsolateUndoExtension && <div dir="ltr" className="pointer-events-auto absolute left-full top-1/2 -translate-y-1/2 ml-1.5 z-50 flex origin-left items-center gap-1.5 whitespace-nowrap rounded-2xl border border-amber-400/80 bg-[#0f172a]/98 px-2.5 py-1 shadow-[0_10px_28px_rgba(0,0,0,0.85)] backdrop-blur-xl animate-in fade-in zoom-in-95 slide-in-from-left-2 duration-200">
-                    <button type="button" onClick={clearIsolation} title={at("تراجع عن العزل (Undo Isolate)", "Undo Isolate")} className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-3 py-1 text-[11px] font-black text-slate-950 shadow transition hover:bg-amber-300">                       <Undo2 size={13} />                       <span>{at("تراجع · Undo", "Undo")} ({isolatedOrganIds?.length ?? 1})</span>
-                    </button>                     <button type="button" onClick={() => setUndoDrawerDismissedKey(currentUndoStateKey)} title={at("إغلاق", "Close")} className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-rose-400/55 bg-rose-500/30 text-white transition hover:bg-rose-500/55">                       <X size={12} />
-                    </button>                   </div>}               </div>
-              <div className="relative flex items-center">                 <button type="button" onClick={() => {             setUndoOriginBtn("hide");
-            setUndoDrawerDismissedKey(null);             hideSelection();           }} className="w-full rounded-br-xl px-2 py-2 text-left text-[8.5px] sm:text-[9px] font-black uppercase tracking-wider text-[#f1f5f9] transition hover:bg-rose-500/25 hover:text-rose-200" title={at("إخفاء الجزء المحدد (Hide)", "Hide selected structure(s) (H)")}>
-                  {at("إخفاء · HIDE", "HIDE")}                 </button>                 {showHideUndoExtension && <div dir="ltr" className="pointer-events-auto absolute left-full top-1/2 -translate-y-1/2 ml-1.5 z-50 flex origin-left items-center gap-1.5 whitespace-nowrap rounded-2xl border border-amber-400/80 bg-[#0f172a]/98 px-2.5 py-1 shadow-[0_10px_28px_rgba(0,0,0,0.85)] backdrop-blur-xl animate-in fade-in zoom-in-95 slide-in-from-left-2 duration-200">
-                    <button type="button" onClick={undoLastStep} title={at("تراجع عن الإخفاء (Undo Hide)", "Undo Hide")} className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-3 py-1 text-[11px] font-black text-slate-950 shadow transition hover:bg-amber-300">                       <Undo2 size={13} />                       <span>{at("تراجع · Undo", "Undo")} ({hiddenOrganIds.length})</span>
-                    </button>                     <button type="button" onClick={() => setUndoDrawerDismissedKey(currentUndoStateKey)} title={at("إغلاق", "Close")} className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-rose-400/55 bg-rose-500/30 text-white transition hover:bg-rose-500/55">                       <X size={12} />
-                    </button>                   </div>}               </div>
-            </div>}         </div>}       {}
-      {isInfoPanelOpen && <div dir="ltr" onPointerDown={e => e.stopPropagation()} className="pointer-events-auto touch-manipulation absolute right-1 sm:right-3 top-9 sm:top-11 z-30 flex w-[48vw] max-w-[196px] sm:w-72 sm:max-w-none max-h-[43dvh] sm:max-h-[calc(100dvh-165px)] flex-col overflow-hidden rounded-2xl border border-[#d98a96]/45 bg-[#131c31]/96 text-left shadow-2xl md:backdrop-blur-xl">           {}           <div className="flex items-center justify-between gap-1 border-b border-[#26324d] bg-[#0f172a] px-2 py-1.5">
-            <div className="flex items-center gap-1 min-w-0 flex-1">               <Activity size={12} className="shrink-0 text-[#d98a96]" />               <span className="break-words whitespace-normal leading-tight text-[9px] sm:text-[10px] font-black uppercase tracking-wide text-[#d98a96]">
-                {at("المعلومات والتشريح الجراحي", "Anatomical & Clinical Info")}               </span>             </div>
-            <div className="flex items-center gap-1">               <button type="button" onClick={() => setInfoPanelCollapsed(prev => !prev)} title={infoPanelCollapsed ? at("توسيع", "Expand") : at("تصغير", "Minimize")} className="inline-flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded border border-[#26324d] bg-[#1e293b] text-[#f1f5f9] transition hover:border-[#d98a96]">                 <ChevronDown size={11} className={`transition-transform duration-200 ${infoPanelCollapsed ? "" : "rotate-180"}`} />
-              </button>               <button type="button" onClick={() => setInfoDismissedForKey(contextKey)} title={at("إغلاق بانل المعلومات", "Close Info Panel")} className="inline-flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded border border-rose-400/55 bg-rose-500/30 text-white transition hover:bg-rose-500/55">                 <X size={10} />
-              </button>             </div>           </div>
-          {!infoPanelCollapsed && <div onWheel={e => e.stopPropagation()} className="atlas-scrollbar space-y-1.5 overflow-y-auto overscroll-contain p-2.5 text-[10px]">               {}               {organ && <div className="rounded-xl border border-[#26324d] bg-[#0b1120] p-2.5 shadow-inner">
+              </div>}           </div></>;
+  const clinicalInfoNode = <><div onWheel={e => e.stopPropagation()} className="atlas-scrollbar space-y-1.5 overflow-y-auto overscroll-contain p-2.5 text-[10px]">               {}               {organ && <div className="rounded-xl border border-[#26324d] bg-[#0b1120] p-2.5 shadow-inner">
                   <div className="flex items-start justify-between gap-1.5">                     <div className="min-w-0 flex-1">                       <h3 className="text-xs sm:text-sm font-black leading-snug text-[#f1f5f9]">
                         {mainTitleEn}                       </h3>                       {isAr && knowledgeEntry?.name_ar && <p className="mt-0.5 text-[10px] font-bold text-[#d98a96]" dir="rtl">
                           {knowledgeEntry.name_ar}                         </p>}                       {ta2Subtitle && <p className="mt-0.5 break-words whitespace-normal leading-snug text-[9px] font-semibold italic text-[#94a3b8]">
@@ -625,8 +567,83 @@ function LeftSelectionInspectorPanel() {   const router = useRouter();   const {
               [exKey]: prev[exKey] === false ? true : false             }))} className="flex cursor-pointer items-center justify-between gap-1.5">                         <span className="flex items-center gap-1 text-[10px] font-black uppercase text-[#94a3b8]">
                           <span className="h-2 w-2 rounded-full bg-sky-400" />                           {isAr && detail.label_ar ? detail.label_ar : detail.label}                         </span>
                         <ChevronDown size={13} className={`shrink-0 text-[#94a3b8] transition-transform duration-200 ${isExpanded ? "rotate-180 text-[#94a3b8]" : ""}`} />                       </div>                       {isExpanded && renderSectionPoints(`extra_${idx}`, isAr && detail.value_ar ? detail.value_ar : detail.value, undefined, false)}
-                    </div>;         })}             </div>}
-        </div>}     </>; }
+                    </div>;         })}             </div></>;
+  const isolateRailNode = <>{(selectedOrganIds.length > 0 || hasHiddenOrgans || hasIsolatedOrgans) && <div className="pointer-events-auto relative hidden sm:flex sm:w-[88px] shrink-0 flex-col overflow-visible rounded-r-xl border border-l-0 border-[#26324d] bg-[#0f172a]/96 shadow-2xl backdrop-blur-xl">               <div className="relative flex items-center">
+                <button type="button" onClick={() => {             if (isSelectionIsolated) {               clearIsolation();
+            } else {               setUndoOriginBtn("isolate");               setUndoDrawerDismissedKey(null);
+              isolateSelection();             }           }} className={`w-full rounded-tr-xl border-b border-[#26324d] px-2 py-2 text-left text-[8.5px] sm:text-[9px] font-black uppercase tracking-wider transition ${isSelectionIsolated ? "bg-[#d98a96] text-[#0b1120]" : "text-[#f1f5f9] hover:bg-[#1e293b] hover:text-[#d98a96]"}`} title={at("عزل الجزء المحدد بمفرده (Isolate)", "Isolate selected structure(s) (I)")}>
+                  {at("عزل · ISOLATE", "ISOLATE")}                 </button>                 {showIsolateUndoExtension && <div dir="ltr" className="pointer-events-auto absolute left-full top-1/2 -translate-y-1/2 ml-1.5 z-50 flex origin-left items-center gap-1.5 whitespace-nowrap rounded-2xl border border-amber-400/80 bg-[#0f172a]/98 px-2.5 py-1 shadow-[0_10px_28px_rgba(0,0,0,0.85)] backdrop-blur-xl animate-in fade-in zoom-in-95 slide-in-from-left-2 duration-200">
+                    <button type="button" onClick={clearIsolation} title={at("تراجع عن العزل (Undo Isolate)", "Undo Isolate")} className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-3 py-1 text-[11px] font-black text-slate-950 shadow transition hover:bg-amber-300">                       <Undo2 size={13} />                       <span>{at("تراجع · Undo", "Undo")} ({isolatedOrganIds?.length ?? 1})</span>
+                    </button>                     <button type="button" onClick={() => setUndoDrawerDismissedKey(currentUndoStateKey)} title={at("إغلاق", "Close")} className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-rose-400/55 bg-rose-500/30 text-white transition hover:bg-rose-500/55">                       <X size={12} />
+                    </button>                   </div>}               </div>
+              <div className="relative flex items-center">                 <button type="button" onClick={() => {             setUndoOriginBtn("hide");
+            setUndoDrawerDismissedKey(null);             hideSelection();           }} className="w-full rounded-br-xl px-2 py-2 text-left text-[8.5px] sm:text-[9px] font-black uppercase tracking-wider text-[#f1f5f9] transition hover:bg-rose-500/25 hover:text-rose-200" title={at("إخفاء الجزء المحدد (Hide)", "Hide selected structure(s) (H)")}>
+                  {at("إخفاء · HIDE", "HIDE")}                 </button>                 {showHideUndoExtension && <div dir="ltr" className="pointer-events-auto absolute left-full top-1/2 -translate-y-1/2 ml-1.5 z-50 flex origin-left items-center gap-1.5 whitespace-nowrap rounded-2xl border border-amber-400/80 bg-[#0f172a]/98 px-2.5 py-1 shadow-[0_10px_28px_rgba(0,0,0,0.85)] backdrop-blur-xl animate-in fade-in zoom-in-95 slide-in-from-left-2 duration-200">
+                    <button type="button" onClick={undoLastStep} title={at("تراجع عن الإخفاء (Undo Hide)", "Undo Hide")} className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-3 py-1 text-[11px] font-black text-slate-950 shadow transition hover:bg-amber-300">                       <Undo2 size={13} />                       <span>{at("تراجع · Undo", "Undo")} ({hiddenOrganIds.length})</span>
+                    </button>                     <button type="button" onClick={() => setUndoDrawerDismissedKey(currentUndoStateKey)} title={at("إغلاق", "Close")} className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-rose-400/55 bg-rose-500/30 text-white transition hover:bg-rose-500/55">                       <X size={12} />
+                    </button>                   </div>}               </div>
+            </div>}</>;
+  return <>       {}       <div dir="ltr" onPointerDown={e => e.stopPropagation()} className="pointer-events-auto touch-manipulation absolute top-0 left-0 right-0 z-35 flex flex-nowrap items-center justify-between gap-1.5 overflow-x-auto no-scrollbar bg-[#0f172a]/95 px-2 py-1 border-b border-[#26324d]">
+        {}         <div className="pointer-events-auto flex shrink-0 flex-nowrap items-center gap-1">           {hasAnyIsolationOrFade && <button type="button" onClick={() => {
+          clearIsolation();           setExplode(0);           if (fadeOthersActive) toggleFadeOthers();
+          if (mobileBodyRegion !== "all") setMobileBodyRegion("all");           fitView();         }} className="inline-flex items-center gap-1.5 rounded-lg border border-[#d98a96] bg-[#131c31] px-2.5 py-1 text-[11px] font-black text-[#d98a96] shadow transition hover:bg-[#d98a96] hover:text-[#0b1120]" title={at("العودة للمشهد الكامل (Back)", "Return to full model (Esc)")}>
+              <ArrowLeft size={13} />               <span>{at("رجوع (Back)", "Back")}</span>             </button>}
+          <button type="button" onClick={() => {           useHeartStore.setState({             enabled: false,
+            sound: false           });           useBreathStore.setState({
+            enabled: false,             sound: false           });
+          useScanStore.setState({             enabled: false           });
+          useSceneStore.getState().hideAllSystems();         }} className="inline-flex items-center gap-1.5 rounded-lg border border-[#26324d] bg-[#131c31] px-2.5 py-1 text-[10.5px] font-bold text-[#f1f5f9] shadow transition hover:border-[#d98a96] hover:text-[#d98a96]" title={at("العودة لشاشة الأطلس الرئيسية (Home)", "Return to Atlas Home")}>             <Home size={12} className="text-[#d98a96]" />
+            <span>{at("الرئيسية", "Home")}</span>           </button>           {(hasHiddenOrgans || hasIsolatedOrgans) && <button type="button" onClick={undoLastStep} className="inline-flex items-center gap-1 rounded-lg border border-[#26324d] bg-[#131c31] px-2 py-1 text-[10.5px] font-bold text-[#f1f5f9] shadow transition hover:border-[#d98a96] hover:text-[#d98a96]" title={at("تراجع عن آخر خطوة (Undo)", "Undo last step (Z)")}>
+              <Undo2 size={12} className="text-[#d98a96]" />               <span className="hidden sm:inline">{at("تراجع", "Undo")}</span>             </button>}
+          {hasAnyResettableChanges && <button type="button" onClick={() => {           unhideAll();           clearIsolation();
+          clearGhosting();           setExplode(0);           fitView();
+        }} className="inline-flex items-center gap-1 rounded-lg border border-[#26324d] bg-[#131c31] px-2 py-1 text-[10.5px] font-bold text-[#f1f5f9] shadow transition hover:border-[#d98a96] hover:text-[#d98a96]" title={at("إعادة ضبط جميع الأجزاء المخفية والشفافة (Reset)", "Reset all hidden/faded structures")}>               <RotateCcw size={12} className="text-[#d98a96]" />               <span className="hidden sm:inline">{at("إعادة ضبط", "Reset")}</span>
+            </button>}           {isNervousSystemOpen && <button type="button" onClick={toggleNervousBodyContext} className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10.5px] font-bold shadow transition ${hasNervousBodyModel ? "border-[#d98a96] bg-[#1e293b] text-[#f1f5f9] hover:bg-[#26324d]" : "border-[#26324d] bg-[#131c31] text-[#94a3b8] hover:border-[#3b4d71] hover:text-[#f1f5f9]"}`} title={at("إظهار أو إخفاء مجسم الجسم الخارجي", "Show or Hide Outer 3D Body Model")}>               {hasNervousBodyModel ? <Eye size={12} className="text-[#d98a96]" /> : <EyeOff size={12} className="text-[#94a3b8]" />}
+              <span>                 {hasNervousBodyModel ? at("إخفاء المجسم الخارجي", "Hide Outer 3D Body") : at("إظهار المجسم الخارجي", "Show Outer 3D Body")}               </span>
+            </button>}           {(isReproductiveSystemOpen || !hiddenSystems.includes("endocrine")) && <div className="inline-flex items-center gap-1 rounded-lg border border-[#26324d] bg-[#0b1120] p-0.5">               <button type="button" onClick={() => switchReproductiveGender("male")} className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold transition ${genderModel === "male" ? "bg-[#d98a96] text-[#0b1120]" : "text-[#94a3b8] hover:text-[#f1f5f9]"}`}>
+                <Users size={11} />                 <span>{at("ذكري", "Male")}</span>               </button>
+              <button type="button" onClick={() => switchReproductiveGender("female")} className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold transition ${genderModel === "female" ? "bg-[#d98a96] text-[#0b1120]" : "text-[#94a3b8] hover:text-[#f1f5f9]"}`}>                 <Users size={11} />                 <span>{at("أنثوي", "Female")}</span>
+              </button>             </div>}           {}
+          <div className="flex md:hidden items-center gap-1 pl-1 border-l border-[#26324d]">             {MOBILE_BODY_REGIONS.map(reg => {             const active = mobileBodyRegion === reg.id;
+            return <button key={reg.id} type="button" onClick={() => { setMobileBodyRegion(reg.id); fitView(); }} className={`touch-manipulation shrink-0 rounded-lg border px-2 py-0.5 text-[9.5px] font-black whitespace-nowrap transition ${active ? "border-emerald-400 bg-emerald-500 text-slate-950" : "border-[#26324d] bg-[#131c31] text-[#f1f5f9] hover:border-cyan-400"}`}>                   {at(reg.ar, reg.en)}                 </button>;
+          })}           </div>         </div>
+        {}         {breadcrumbItems.length > 0 && <div className="pointer-events-auto hidden md:flex flex-1 items-center justify-end overflow-x-auto no-scrollbar py-0.5">             {isSelectionIsolated ? <div className="inline-flex items-center gap-2 rounded-lg border border-[#3b4d71] bg-[#131c31] px-3 py-0.5 text-[11px]">
+                <span className="font-black text-[#d98a96]">                   {activeCaToolTab === "oi" ? "O/I Mode" : activeCaToolTab === "nerves" ? "Nerves Mode" : activeCaToolTab === "arteries" ? "Arteries Mode" : "Isolate Mode"}                 </span>
+                <span className="text-[#f1f5f9]">{activeBreadcrumbGroup ?? mainTitleEn}</span>               </div> : <div className="inline-flex items-center gap-1 whitespace-nowrap">                 {breadcrumbItems.map((crumb, idx) => {
+            const isActiveCrumb = activeBreadcrumbGroup !== null ? activeBreadcrumbGroup.toLowerCase() === crumb.node.toLowerCase() : crumb.isCurrent;             return <div key={`${crumb.node}-${idx}`} className="inline-flex items-center gap-1">                       {idx > 0 && <span className="text-[10px] font-bold text-[#94a3b8]/60">›</span>}
+                      <button type="button" onClick={() => {                 if (idx === breadcrumbItems.length - 1 && organ) {                   selectOrgan(organ.organ_id, false);
+                  focusOnOrgan(organ.organ_id);                 } else {                   selectBreadcrumbGroup(crumb.node);
+                }               }} className={`rounded px-1.5 py-0.5 text-[9.5px] sm:text-[10px] font-extrabold tracking-wider uppercase transition ${isActiveCrumb ? "border-b-2 border-[#d98a96] bg-[#131c31] text-[#f1f5f9]" : "text-[#94a3b8] hover:bg-[#131c31] hover:text-[#f1f5f9]"}`} title={at(`تحديد مجموعة: ${crumb.label}`, `Select group: ${crumb.label}`)}>                         {crumb.label}
+                      </button>                     </div>;           })}
+              </div>}           </div>}       </div>
+      {}       {layoutBreakpoint === "mobile" ? (
+        <BottomSheet
+          visible={Boolean(isOpen || isInfoPanelOpen)}
+          mapTitle={headerTitle}
+          structureTitle={mainTitleEn || headerTitle}
+          structureSubtitleAr={knowledgeEntry?.name_ar ?? null}
+          boneMapContent={boneMapNode}
+          clinicalInfoContent={clinicalInfoNode}
+          onClose={() => { lastInspectedOrganIdRef.current = null; setDismissedForKey(contextKey); setInfoDismissedForKey(contextKey); setInspectorPanelOpen(false); if (organ) clearSelection(); }}
+        />
+      ) : (
+        <AtlasDockedPanels
+          isOpen={isOpen}
+          isInfoPanelOpen={isInfoPanelOpen}
+          headerTitle={headerTitle}
+          isReproductiveSystemOpen={isReproductiveSystemOpen}
+          genderModel={genderModel}
+          onSwitchReproductiveGender={() => switchReproductiveGender()}
+          isNervousSystemOpen={isNervousSystemOpen}
+          hasNervousBodyModel={hasNervousBodyModel}
+          onToggleNervousBodyContext={toggleNervousBodyContext}
+          onBackToModel={() => { setDismissedForKey(contextKey); setInfoDismissedForKey(contextKey); setInspectorPanelOpen(false); if (organ) clearSelection(); }}
+          boneMapContent={boneMapNode}
+          isolateHideRail={isolateRailNode}
+          clinicalInfoContent={clinicalInfoNode}
+        />
+      )}
+    </>; }
 const CA_BOTTOM_SYSTEMS: {   system: AnatomicalSystem;   code: string;
   en: string;   ar: string;   color: string;
   maxLayers: number; }[] = [{   system: "skeletal",
@@ -671,6 +688,11 @@ function CompleteAnatomyBottomDock() {   const {     isAr,
   const setMobileBodyRegion = useSceneStore(s => s.setMobileBodyRegion);   const fitView = useSceneStore(s => s.fitView);   const background = useSceneStore(s => s.background);
   const siteTheme = useUIStore(s => s.theme);   const isLight = background === "light" || siteTheme === "light";   const [focusedSystem, setFocusedSystem] = useState<AnatomicalSystem>("skeletal");
   const [modelsModalOpen, setModelsModalOpen] = useState(false);   const [presetViewsOpen, setPresetViewsOpen] = useState(false);   const [radialHubOpen, setRadialHubOpen] = useState(false);
+  const activePreset = useAtlasLayout(s => s.activePreset);
+  const setActivePreset = useAtlasLayout(s => s.setActivePreset);
+  const dockBreakpoint = useAtlasLayout(s => s.breakpoint);
+  const dockIsLandscapePhone = useAtlasLayout(s => s.isLandscapePhone);
+  const dockMobileSheet = useAtlasLayout(s => s.mobileSheet);
   const orientView = useSceneStore(s => s.orientView);   const focusOnOrgan = useSceneStore(s => s.focusOnOrgan);   const selectedOrganIds = useSceneStore(s => s.selectedOrganIds);
   const isSystemOn = (sys: AnatomicalSystem) => {     if (sys === "skeletal") {       return !hiddenSystems.includes("skeletal") && (systemOpacity.skeletal ?? 1) >= 0.5 || !hiddenSystems.includes("articular") || !hideConnective;
     }     if (sys === "reproductive" || sys === "renal") {       return !hiddenSystems.includes("reproductive") && (systemOpacity.reproductive ?? 1) >= 0.5 || !hiddenSystems.includes("renal") && (systemOpacity.renal ?? 1) >= 0.5;
@@ -699,7 +721,7 @@ function CompleteAnatomyBottomDock() {   const {     isAr,
               }} className={`mt-3 w-full rounded-lg py-1.5 text-[10.5px] font-black uppercase tracking-wider transition ${isSelected ? "bg-[#d98a96] text-[#0b1120]" : "border border-[#3b4d71] bg-[#131c31] text-[#f1f5f9] hover:border-[#d98a96] hover:bg-[#d98a96] hover:text-[#0b1120]"}`}>                       {isSelected ? at("محدد حالياً ✓", "Selected ✓") : at("اختيار (Select)", "Select")}                     </button>
                   </div>;           })}             </div>
           </div>         </div>}       {}
-      <div dir="ltr" className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex flex-col items-center pb-1.5 px-2">         {}         <div className="pointer-events-auto mb-1 flex flex-col items-center gap-1">
+      <div dir="ltr" style={{ zIndex: ATLAS_Z.floating, bottom: dockBreakpoint === "mobile" && !dockIsLandscapePhone && dockMobileSheet === "peek" ? ATLAS_LAYOUT_CONFIG.mobileSheet.peekPx + 6 : 0, paddingBottom: dockBreakpoint === "mobile" && !dockIsLandscapePhone && dockMobileSheet === "hidden" ? "calc(env(safe-area-inset-bottom, 0px) + 6px)" : "6px" }} className={`pointer-events-none absolute inset-x-0 flex flex-col items-center px-2 transition-[bottom,opacity] duration-250 ease-out ${dockBreakpoint === "mobile" && !dockIsLandscapePhone && (dockMobileSheet === "half" || dockMobileSheet === "full") ? "opacity-0 pointer-events-none invisible" : "opacity-100"}`}>         {}         <div className="pointer-events-auto mb-1 flex flex-col items-center gap-1">
           {presetViewsOpen && <div className={`flex flex-wrap items-center justify-center gap-1 rounded-2xl border px-2 py-1 shadow-2xl backdrop-blur-xl ${isLight ? "border-[#bae6fd] bg-white/95 text-[#0b1120]" : "border-[#26324d] bg-[#0f172a]/95 text-[#f1f5f9]"}`}>               {([{             id: "anterior",
             label: "Anterior",             ar: "أمامي"           }, {
             id: "left",             label: "Lateral",             ar: "جانبي"
@@ -708,8 +730,7 @@ function CompleteAnatomyBottomDock() {   const {     isAr,
             label: "Medial",             ar: "إنسي"           }, {
             id: "superior",             label: "Superior",             ar: "علوي"
           }, {             id: "inferior",             label: "Inferior",
-            ar: "سفلي"           }] as const).map(preset => <button key={preset.id} type="button" onClick={() => {             orientView(preset.id);
-            const lastId = selectedOrganIds[selectedOrganIds.length - 1];             if (lastId) focusOnOrgan(lastId);           }} className="rounded-lg border border-[#26324d] bg-[#131c31] px-2 py-1 text-[8.5px] font-black text-[#f1f5f9] transition hover:border-cyan-400 hover:bg-cyan-500/20 hover:text-cyan-200" title={`${preset.label} (${preset.ar})`}>
+            ar: "سفلي"           }] as const).map(preset => <button key={preset.id} type="button" onClick={() => { orientView(preset.id); setActivePreset(preset.id); }} aria-pressed={activePreset === preset.id} className={`rounded-lg border px-2 py-1 text-[8.5px] font-black transition ${activePreset === preset.id ? "border-[#d98a96] bg-[#d98a96] text-[#0b1120] shadow" : "border-[#26324d] bg-[#131c31] text-[#f1f5f9] hover:border-cyan-400 hover:bg-cyan-500/20 hover:text-cyan-200"}`} title={`${preset.label} (${preset.ar})`}>
                   {isAr ? preset.ar : preset.label}                 </button>)}               <button type="button" onClick={() => {
             const lastId = selectedOrganIds[selectedOrganIds.length - 1];             if (lastId) focusOnOrgan(lastId);             fitView();
           }} className="rounded-lg border border-cyan-500/45 bg-cyan-500/15 px-2 py-1 text-[8.5px] font-black text-cyan-200 transition hover:bg-cyan-500/30">                 {at("توسيط", "Frame")}               </button>
@@ -897,19 +918,26 @@ export function AnatomyViewer({   paused = false }: {
   const [isTouchOrMobile, setIsTouchOrMobile] = useState(false);   const [showDoubleTapToast, setShowDoubleTapToast] = useState(false);   const initialShowcaseActive = useSceneStore(s => s.initialShowcaseActive);
   const hasVisible3DModel = Boolean(manifest) && (isSoundMode || !initialShowcaseActive || manifest!.systems.some(s => !hiddenSystems.includes(s.system)) || !hideConnective);   useEffect(() => {     if (!hasVisible3DModel) {
       setShowDoubleTapToast(false);       return;     }
-    setShowDoubleTapToast(true);     const timer = window.setTimeout(() => {       setShowDoubleTapToast(false);
+    setShowDoubleTapToast(false);     const timer = window.setTimeout(() => {       setShowDoubleTapToast(false);
     }, 3000);     return () => window.clearTimeout(timer);   }, [hasVisible3DModel]);
   useEffect(() => {     const checkTouch = () => {       setIsTouchOrMobile(window.innerWidth < 768 || "ontouchstart" in window || navigator.maxTouchPoints > 0);
     };     checkTouch();     window.addEventListener("resize", checkTouch, {
       passive: true     });     return () => window.removeEventListener("resize", checkTouch);
-  }, []);   const container = useRef<HTMLDivElement>(null);   const pressAt = useRef<{
+  }, []);   const container = useRef<HTMLDivElement>(null);
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useAtlasLayoutViewportListener(container);
+  useEffect(() => { useAtlasLayout.getState().onStructureSelected(selectedOrganIds.length > 0); }, [selectedOrganIds.length]);   const pressAt = useRef<{
     x: number;     y: number;   } | null>(null);
   const clearDepthStack = useSceneStore(s => s.clearDepthStack);   const selectFromViewport = useSceneStore(s => s.selectFromViewport);   useCaseMarks();
   const openMenu = useCallback((organId: string, x: number, y: number) => {     const start = pressAt.current;     if (start && Math.hypot(x - start.x, y - start.y) > DRAG_SLOP) return;
     const bounds = container.current?.getBoundingClientRect();     setMenu({       organId,
       x: x - (bounds?.left ?? 0),       y: y - (bounds?.top ?? 0)     });
   }, []);   const initialRestoredRef = useRef(false);   useEffect(() => {
-    const controller = new AbortController();     setError(null);     loadManifest(genderModel, controller.signal).then(loaded => {
+    useQualityStore.getState().hydrate();
+    useAtlasPerfStore.getState().setStage("loading-manifest");
+    const controller = new AbortController(); setError(null); loadManifest(genderModel, controller.signal).then(loaded => {
+      useAtlasPerfStore.getState().setStage("loading-skeleton");
+      void warmAssetWithProgress(`skeletal_${genderModel}.glb`);
       setLocalManifest(loaded);       setManifest(loaded);       if (!initialRestoredRef.current && genderModel === FIRST_ATLAS) {
         initialRestoredRef.current = true;       }     }, (err: unknown) => {
       if (controller.signal.aborted) return;       setError(err instanceof Error ? err.message : String(err));     });
@@ -920,17 +948,15 @@ export function AnatomyViewer({   paused = false }: {
       visibility: ("hidden" as const)     } : {}),     background: activeStudio.bg
   }} onPointerDownCapture={event => {     if (!(event.target instanceof HTMLCanvasElement)) return;     if (event.button === 2) pressAt.current = {
       x: event.clientX,       y: event.clientY     };
-    beginPress(event.clientX, event.clientY, event.pointerId);   }} onPointerUpCapture={event => {     endPress(event.pointerId);
+    beginPress(event.clientX, event.clientY, event.pointerId); if (event.pointerType === "touch" && !isSoundMode && !scanEnabled) { if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current); const px = event.clientX; const py = event.clientY; longPressTimerRef.current = setTimeout(() => { if (pressTravelled()) return; const nearest = useSceneStore.getState().depthStack[0]; if (nearest) openMenu(nearest, px, py); }, 500); } }} onPointerUpCapture={event => { if (longPressTimerRef.current) { clearTimeout(longPressTimerRef.current); longPressTimerRef.current = null; } endPress(event.pointerId);
     allowImmediateRaycast();     if (!isSoundMode && !scanEnabled && event.target instanceof HTMLCanvasElement && (event.pointerType === "touch" || isTouchOrMobile) && !pressTravelled()) {       const now = performance.now();
       const prev = lastMobileCanvasTapRef.current;       const dist = Math.hypot(event.clientX - prev.x, event.clientY - prev.y);       if (now - prev.time > 35 && now - prev.time <= 340 && dist <= 28) {
         lastMobileCanvasTapRef.current = {           time: 0,           x: 0,
-          y: 0         };         useSceneStore.getState().orientView("anterior");
-        useSceneStore.getState().fitView();       } else {         lastMobileCanvasTapRef.current = {
+          y: 0         };         const stNow = useSceneStore.getState(); const hitId = stNow.depthStack[0]; if (hitId) { stNow.selectFromViewport(hitId, false); stNow.focusOnOrgan(hitId); } else { stNow.orientView("anterior"); stNow.fitView(); useAtlasLayout.getState().setActivePreset("anterior"); }       } else {         lastMobileCanvasTapRef.current = {
           time: now,           x: event.clientX,           y: event.clientY
         };       }     }
-  }} onPointerCancelCapture={event => {     endPress(event.pointerId);   }} onClickCapture={() => {
-    allowImmediateRaycast();   }} onDoubleClickCapture={() => {     allowImmediateRaycast();
-  }} onContextMenuCapture={() => {     allowImmediateRaycast();   }} onPointerMove={event => {
+  }} onPointerCancelCapture={event => { if (longPressTimerRef.current) { clearTimeout(longPressTimerRef.current); longPressTimerRef.current = null; } endPress(event.pointerId); }} onClickCapture={() => {
+    allowImmediateRaycast();   }} onDoubleClickCapture={() => { allowImmediateRaycast(); }} onDoubleClick={event => { if (isSoundMode || scanEnabled || isTouchOrMobile) return; if (!(event.target instanceof HTMLCanvasElement)) return; const stNow = useSceneStore.getState(); const nearest = stNow.depthStack[0]; if (nearest) { stNow.selectFromViewport(nearest, false); stNow.focusOnOrgan(nearest); } else { stNow.orientView("anterior"); stNow.fitView(); useAtlasLayout.getState().setActivePreset("anterior"); } }} onContextMenuCapture={() => {     allowImmediateRaycast();   }} onPointerMove={event => {
     beginTrack(event.clientX, event.clientY);     if (!consumeDepthStackReport()) clearDepthStack();   }} onClick={event => {
     if (isSoundMode || scanEnabled) return;     if (isTouchOrMobile) return;     if (!(event.target instanceof HTMLCanvasElement)) return;
     if (pressTravelled()) return;     if (consumeClickReport()) return;     const stNow = useSceneStore.getState();
@@ -945,7 +971,7 @@ export function AnatomyViewer({   paused = false }: {
               {at("المس أي جزء لعرض بياناته • اضغط مرتين لإعادة ضبط الزاوية", "Tap any part for info • Double-tap to Reset View")}             </span>           </div>
         </div>}       {hasVisible3DModel && !scanEnabled && <div className={scanEnabled ? "pointer-events-none w-full max-md:mt-1 max-md:h-[28dvh] md:h-full md:ps-[430px] transition-all duration-200" : "h-full w-full touch-none"}>           <Canvas className={isSoundMode || scanEnabled ? "pointer-events-none" : undefined} camera={{
         position: [0, 0.1, 1.55],         fov: 42,         near: 0.015,
-        far: 16       }} dpr={isTouchOrMobile ? [1, 1.25] : [1, 2]} gl={{         alpha: true,
+        far: 16       }} dpr={[1, 2]} gl={{         alpha: true,
         antialias: true,         powerPreference: "high-performance",         stencil: false,
         depth: true,         logarithmicDepthBuffer: false,         toneMapping: THREE.ACESFilmicToneMapping,
         toneMappingExposure: ATLAS_STYLE.rendering.toneMappingExposure,         outputColorSpace: THREE.SRGBColorSpace       }} frameloop={paused ? "never" : isSoundMode || scanEnabled ? "always" : "demand"}>
@@ -956,5 +982,8 @@ export function AnatomyViewer({   paused = false }: {
         <HeartControls />         <BreathControls />         <ScanControls />
       </div>       <EmptyViewportOverlay />       {!isSoundMode && !scanEnabled && hasVisible3DModel && <DepthProbe />}
       {!isSoundMode && !scanEnabled && hasVisible3DModel && <IsolationBar />}       {!isSoundMode && !scanEnabled && hasVisible3DModel && <PathwayBar />}       {!isSoundMode && !scanEnabled && hasVisible3DModel && selectedOrganIds.length > 1 && <SelectionBar />}
-      {!isSoundMode && !scanEnabled && hasVisible3DModel && <IlluminationBar />}       {!isSoundMode && !scanEnabled && hasVisible3DModel && <ViewpointBar />}       {!isSoundMode && !scanEnabled && hasVisible3DModel && <StructureMenu target={menu} onClose={() => setMenu(null)} />}
+      {!isSoundMode && !scanEnabled && hasVisible3DModel && <IlluminationBar />}       {!isSoundMode && !scanEnabled && hasVisible3DModel && <ViewpointBar />}
+      {!isSoundMode && !scanEnabled && hasVisible3DModel && <ViewportControls hasActivePanelContent={selectedOrganIds.length > 0 || isReproductiveSystemOpen || !hiddenSystems.includes("lymphatic")} />}
+      <AtlasLoadingBar />
+      <PerfDebugOverlay />       {!isSoundMode && !scanEnabled && hasVisible3DModel && <StructureMenu target={menu} onClose={() => setMenu(null)} />}
     </div>; }
