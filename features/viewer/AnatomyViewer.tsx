@@ -369,7 +369,7 @@ function LeftSelectionInspectorPanel() {   const router = useRouter();   const {
       label: mainTitleEn.toUpperCase(),       node: organ.node,       isCurrent: activeBreadcrumbGroup === null
     });     return crumbs;   }, [organ, mainTitleEn, activeBreadcrumbGroup]);
   const speakOrganName = () => {     if (typeof window === "undefined" || !("speechSynthesis" in window) || !organ) return;     try {
-      window.speechSynthesis.cancel();       const textToSpeak = `${mainTitleEn}${ta2Subtitle ? `. ${ta2Subtitle}` : ""}`;       const utter = new SpeechSynthesisUtterance(textToSpeak);
+      window.speechSynthesis.cancel();       const textToSpeak = mainTitleEn.replace(/\s*\([^)]*\)/g, "").replace(/^(left|right)\s+/i, "").replace(/\s+(left|right)$/i, "").trim() || mainTitleEn;       const utter = new SpeechSynthesisUtterance(textToSpeak);
       utter.lang = "en-US";       utter.rate = 0.92;       window.speechSynthesis.speak(utter);
     } catch {}   };   if (scanActiveInInspector || isSoundMode) return null;
   const boneMapNode = <>{(selectedOrganIds.length > 0 || hasHiddenOrgans || hasIsolatedOrgans) && <div className="flex sm:hidden flex-col gap-1 border-b border-[#26324d] bg-[#131c31] px-2 py-1">               <div className="flex items-center gap-1">

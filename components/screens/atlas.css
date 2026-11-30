@@ -429,8 +429,14 @@ body:has(.atlas-root) {
 .atlas-root.atlas-theme-dark [class*="border-[#d98a96]"] {
   border-color: rgba(52, 211, 153, 0.65) !important;
 }
-.atlas-root.atlas-theme-dark [class*="bg-[#d98a96]"] {
+.atlas-root.atlas-theme-dark [class*=" bg-[#d98a96]"],
+.atlas-root.atlas-theme-dark [class^="bg-[#d98a96]"] {
   background-color: #10b981 !important;
+  color: #0b1120 !important;
+}
+.atlas-root.atlas-theme-dark [class*="hover:bg-[#d98a96]"]:hover {
+  background-color: #10b981 !important;
+  color: #0b1120 !important;
 }
 .atlas-root.atlas-theme-dark [class*="bg-[#d98a96]/"] {
   background-color: rgba(16, 185, 129, 0.22) !important;
@@ -441,7 +447,12 @@ body:has(.atlas-root) {
 .atlas-root.atlas-theme-light [class*="border-[#d98a96]"] {
   border-color: rgba(5, 150, 105, 0.55) !important;
 }
-.atlas-root.atlas-theme-light [class*="bg-[#d98a96]"] {
+.atlas-root.atlas-theme-light [class*=" bg-[#d98a96]"],
+.atlas-root.atlas-theme-light [class^="bg-[#d98a96]"] {
+  background-color: #059669 !important;
+  color: #ffffff !important;
+}
+.atlas-root.atlas-theme-light [class*="hover:bg-[#d98a96]"]:hover {
   background-color: #059669 !important;
   color: #ffffff !important;
 }
