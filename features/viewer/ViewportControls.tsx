@@ -204,8 +204,8 @@ export function ViewportControls({
             <span className="leading-snug" dir="auto">
               {breakpoint === "mobile"
                 ? at(
-                    "إصبع واحد للدوران · إصبعان للتكبير والتحريك · لمسة مزدوجة للتركيز",
-                    "1 finger orbit · 2 fingers pinch/pan · Double-tap to focus",
+                    "اضغط مطوّلاً على أي جزء لتحديده · إصبع واحد للدوران · إصبعان للتكبير",
+                    "Long-press a part to select it · 1 finger orbit · 2 fingers pinch/pan",
                   )
                 : at(
                     "اسحب للدوران · العجلة للتكبير نحو المؤشر · كليك يمين للتحريك · نقر مزدوج للتركيز",

@@ -33,6 +33,7 @@ try {
 } catch {}
 
 const nextConfig: NextConfig = {
+  devIndicators: false,
   typescript: { ignoreBuildErrors: true },
   allowedDevOrigins: ["192.168.1.12"],
   reactStrictMode: process.env.NODE_ENV === "development",

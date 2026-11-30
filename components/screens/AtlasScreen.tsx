@@ -12,7 +12,7 @@ if (typeof window !== "undefined" && !(window as any).__cbClockWarnPatched) {
 import "./atlas.css";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Activity, Bot, Crown, HelpCircle, Languages, X } from "lucide-react";
+import { Activity, Bot, Crown, HelpCircle, Home, Languages, X } from "lucide-react";
 import { UserMenu } from "@/components/UserMenu";
 import { ChatPanel } from "@/features/chat/ChatPanel";
 import { GuideOverlay } from "@/features/help/GuideOverlay";
@@ -23,6 +23,7 @@ import { CHAT_LIMITS, useLayout } from "@/features/layout/useLayout";
 import { ConfirmDialog } from "@/features/common/ConfirmDialog";
 import { PrintSheet } from "@/features/study/PrintSheet";
 import { AnatomyViewer } from "@/features/viewer/AnatomyViewer";
+import { MobilePageLock } from "@/features/viewer/MobilePageLock";
 import { QualitySwitcherPill } from "@/features/viewer/PerfDebugOverlay";
 import { checkStorage, confirmStoragePersists } from "@/lib/localStore";
 import { useStudyStore } from "@/stores/studyStore";
@@ -68,7 +69,7 @@ function useSplash(_ready: boolean): { visible: boolean; leaving: boolean } {
   return { visible: false, leaving: false };
 }
 
-export default function AtlasScreen() {
+export default function AtlasScreen({ initialTab = "atlas", onGoHome }: { initialTab?: "atlas" | "organs"; onGoHome?: () => void } = {}) {
   const router = useRouter();
   const { isAr, at, toggleLocale } = useAtlasLocale();
   const siteTheme = useUIStore((s) => s.theme);
@@ -129,10 +130,10 @@ export default function AtlasScreen() {
     useHeartStore.setState({ enabled: false, sound: false });
     useBreathStore.setState({ enabled: false, sound: false });
     useScanStore.setState({ enabled: false });
-    setActiveTab("atlas");
+    setActiveTab(initialTab);
     closeTree();
     return stop;
-  }, [closeTree, setActiveTab]);
+  }, [closeTree, setActiveTab, initialTab]);
 
   useEffect(checkStorage, []);
   const journal = useStudyStore((s) => s.stats);
@@ -163,6 +164,7 @@ export default function AtlasScreen() {
           <MemoryLab onClose={() => setMemoryOpen(false)} />
         </Suspense>
       )}
+      <MobilePageLock />
       <PrintSheet />
       <ConfirmDialog />
       {isMobile && !layout.chatCollapsed && (
@@ -183,6 +185,7 @@ export default function AtlasScreen() {
           showAssistant={showAssistantInTopBar}
           onToggleChat={handleToggleChat}
           onOpenGuide={() => setGuideOpen(true)}
+          onGoHome={onGoHome}
           showBack={showTopBarBack}
           onBack={() => {
             if (activeTab === "organs") {
@@ -306,6 +309,7 @@ function AtlasViewportTopBar({
   showAssistant,
   onToggleChat,
   onOpenGuide,
+  onGoHome,
   showBack,
   onBack,
 }: {
@@ -317,6 +321,7 @@ function AtlasViewportTopBar({
   showAssistant: boolean;
   onToggleChat: () => void;
   onOpenGuide: () => void;
+  onGoHome?: () => void;
   showBack: boolean;
   onBack: () => void;
 }) {
@@ -344,6 +349,17 @@ function AtlasViewportTopBar({
           <Crown size={11} className="text-[#d98a96]" />
           <span>CODE BLUE ATLAS</span>
         </div>
+        {onGoHome && (
+          <button
+            type="button"
+            onClick={onGoHome}
+            title={at("العودة للواجهة الرئيسية", "Back to Home Landing Page")}
+            className="touch-manipulation inline-flex items-center gap-1.5 rounded-xl border border-[#26324d] bg-[#131c31] px-2.5 py-1 text-[11px] font-bold text-[#f1f5f9] transition hover:border-[#d98a96] hover:text-[#d98a96]"
+          >
+            <Home size={12} className="text-[#d98a96]" />
+            <span>{at("الرئيسية", "Home")}</span>
+          </button>
+        )}
       </div>
       <div className="flex items-center gap-1.5 sm:gap-2">
         <QualitySwitcherPill />

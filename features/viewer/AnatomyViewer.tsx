@@ -8,21 +8,15 @@ import { Crown,  ArrowLeft, Check, ChevronDown, Crosshair, Dumbbell, Eye, EyeOff
 import { matchOrganToEntry } from "@/lib/atlasKnowledgeIndex"; import { isOrganVisible, organLabel, organSubtitle, useSceneStore, type MobileBodyRegion } from "@/stores/sceneStore"; import { useUIStore } from "@/stores/uiStore";
 import { useHeartStore } from "@/stores/heartStore"; import { useBreathStore } from "@/stores/breathStore"; import { useScanStore } from "@/stores/scanStore";
 import { readStoredView, sanitiseViewPreferences } from "@/stores/viewPreferences"; import { ATLAS_STYLE } from "./background"; import { InitialHeartShowcase, useOrganAtelierStore } from "@/features/study/StudyPanel";
-import { AnatomyScene, useInspector3DStore } from "./AnatomyScene"; import { consumeClickReport, consumeDepthStackReport } from "./depthStack"; import { allowImmediateRaycast, beginPress, DRAG_SLOP, endPress, pressTravelled, trackPress as beginTrack } from "./dragGuard";
+import { AnatomyScene, useInspector3DStore } from "./AnatomyScene"; import { memo } from "react"; import { LONG_PRESS_CONFIG, LongPressRing, type LongPressRingState } from "./LongPressRing"; const MemoAnatomyScene = memo(AnatomyScene); import { consumeClickReport, consumeDepthStackReport } from "./depthStack"; import { allowImmediateRaycast, beginPress, DRAG_SLOP, endPress, pressTravelled, trackPress as beginTrack } from "./dragGuard";
 import { DepthProbe } from "./DepthProbe"; import { ExplodeBar } from "./ExplodeBar"; import { IlluminationBar } from "./IlluminationBar";
 import { IsolationBar } from "./IsolationBar"; import { FULL_CANVAS, LabelOverlay } from "./LabelOverlay"; import { AxialView, ScanControls } from "./AxialView";
 import { HeartControls } from "./HeartControls"; import { BreathControls } from "./BreathControls"; import { ScanReadout } from "./ScanReadout";
 import { PointerRouting } from "./StudyViews"; import { LassoSelect } from "./LassoSelect"; import { PathwayBar } from "./PathwayBar";
 import { SelectionBar } from "./SelectionBar"; import { StructureMenu, type MenuTarget } from "./StructureMenu"; import { useCaseMarks } from "./useCaseMarks";
-import { ViewpointBar } from "./ViewpointBar";
-import { ViewportControls } from "./ViewportControls";
-import { AtlasLoadingBar, PerfDebugOverlay } from "./PerfDebugOverlay";
-import { useQualityStore } from "@/lib/deviceTier";
-import { useAtlasPerfStore } from "@/lib/atlasPerf";
-import { warmAssetWithProgress } from "./ModelLoader";
-import { BottomSheet } from "@/features/layout/BottomSheet";
-import { AtlasDockedPanels } from "@/features/layout/AtlasDockedPanels";
-import { ATLAS_LAYOUT_CONFIG, ATLAS_Z, useAtlasLayout, useAtlasLayoutViewportListener } from "@/stores/useAtlasLayout";
+import { ViewpointBar } from "./ViewpointBar"; import { ViewportControls } from "./ViewportControls"; import { AtlasLoadingBar, PerfDebugOverlay } from "./PerfDebugOverlay";
+import { useQualityStore } from "@/lib/deviceTier"; import { useAtlasPerfStore } from "@/lib/atlasPerf"; import { warmAssetWithProgress } from "./ModelLoader";
+import { BottomSheet } from "@/features/layout/BottomSheet"; import { AtlasDockedPanels } from "@/features/layout/AtlasDockedPanels"; import { ATLAS_LAYOUT_CONFIG, ATLAS_Z, useAtlasLayout, useAtlasLayoutViewportListener } from "@/stores/useAtlasLayout";
  const SYSTEM_COLOURS: Record<AnatomicalSystem, string> = {   skeletal: "#bf9868",
   articular: "#38bdf8",   muscular: "#a41e28",   cardiovascular: "#c63d47",
   nervous: "#eedb7a",   lymphatic: "#22c55e",   digestive: "#d48c6f",
@@ -583,17 +577,12 @@ function LeftSelectionInspectorPanel() {   const router = useRouter();   const {
                     </button>                     <button type="button" onClick={() => setUndoDrawerDismissedKey(currentUndoStateKey)} title={at("إغلاق", "Close")} className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-rose-400/55 bg-rose-500/30 text-white transition hover:bg-rose-500/55">                       <X size={12} />
                     </button>                   </div>}               </div>
             </div>}</>;
-  return <>       {}       <div dir="ltr" onPointerDown={e => e.stopPropagation()} className="pointer-events-auto touch-manipulation absolute top-0 left-0 right-0 z-35 flex flex-nowrap items-center justify-between gap-1.5 overflow-x-auto no-scrollbar bg-[#0f172a]/95 px-2 py-1 border-b border-[#26324d]">
+  return <>       {}       {(layoutBreakpoint === "mobile" || hasAnyIsolationOrFade || hasHiddenOrgans || hasIsolatedOrgans || hasAnyResettableChanges || isNervousSystemOpen || isReproductiveSystemOpen || !hiddenSystems.includes("endocrine") || breadcrumbItems.length > 0) && <div dir="ltr" onPointerDown={e => e.stopPropagation()} className="pointer-events-auto touch-manipulation absolute top-0 left-0 right-0 z-35 flex flex-nowrap items-center justify-between gap-1.5 overflow-x-auto no-scrollbar bg-[#0f172a]/95 px-2 py-1 border-b border-[#26324d]">
         {}         <div className="pointer-events-auto flex shrink-0 flex-nowrap items-center gap-1">           {hasAnyIsolationOrFade && <button type="button" onClick={() => {
           clearIsolation();           setExplode(0);           if (fadeOthersActive) toggleFadeOthers();
           if (mobileBodyRegion !== "all") setMobileBodyRegion("all");           fitView();         }} className="inline-flex items-center gap-1.5 rounded-lg border border-[#d98a96] bg-[#131c31] px-2.5 py-1 text-[11px] font-black text-[#d98a96] shadow transition hover:bg-[#d98a96] hover:text-[#0b1120]" title={at("العودة للمشهد الكامل (Back)", "Return to full model (Esc)")}>
               <ArrowLeft size={13} />               <span>{at("رجوع (Back)", "Back")}</span>             </button>}
-          <button type="button" onClick={() => {           useHeartStore.setState({             enabled: false,
-            sound: false           });           useBreathStore.setState({
-            enabled: false,             sound: false           });
-          useScanStore.setState({             enabled: false           });
-          useSceneStore.getState().hideAllSystems();         }} className="inline-flex items-center gap-1.5 rounded-lg border border-[#26324d] bg-[#131c31] px-2.5 py-1 text-[10.5px] font-bold text-[#f1f5f9] shadow transition hover:border-[#d98a96] hover:text-[#d98a96]" title={at("العودة لشاشة الأطلس الرئيسية (Home)", "Return to Atlas Home")}>             <Home size={12} className="text-[#d98a96]" />
-            <span>{at("الرئيسية", "Home")}</span>           </button>           {(hasHiddenOrgans || hasIsolatedOrgans) && <button type="button" onClick={undoLastStep} className="inline-flex items-center gap-1 rounded-lg border border-[#26324d] bg-[#131c31] px-2 py-1 text-[10.5px] font-bold text-[#f1f5f9] shadow transition hover:border-[#d98a96] hover:text-[#d98a96]" title={at("تراجع عن آخر خطوة (Undo)", "Undo last step (Z)")}>
+                     {(hasHiddenOrgans || hasIsolatedOrgans) && <button type="button" onClick={undoLastStep} className="inline-flex items-center gap-1 rounded-lg border border-[#26324d] bg-[#131c31] px-2 py-1 text-[10.5px] font-bold text-[#f1f5f9] shadow transition hover:border-[#d98a96] hover:text-[#d98a96]" title={at("تراجع عن آخر خطوة (Undo)", "Undo last step (Z)")}>
               <Undo2 size={12} className="text-[#d98a96]" />               <span className="hidden sm:inline">{at("تراجع", "Undo")}</span>             </button>}
           {hasAnyResettableChanges && <button type="button" onClick={() => {           unhideAll();           clearIsolation();
           clearGhosting();           setExplode(0);           fitView();
@@ -615,7 +604,7 @@ function LeftSelectionInspectorPanel() {   const router = useRouter();   const {
                   focusOnOrgan(organ.organ_id);                 } else {                   selectBreadcrumbGroup(crumb.node);
                 }               }} className={`rounded px-1.5 py-0.5 text-[9.5px] sm:text-[10px] font-extrabold tracking-wider uppercase transition ${isActiveCrumb ? "border-b-2 border-[#d98a96] bg-[#131c31] text-[#f1f5f9]" : "text-[#94a3b8] hover:bg-[#131c31] hover:text-[#f1f5f9]"}`} title={at(`تحديد مجموعة: ${crumb.label}`, `Select group: ${crumb.label}`)}>                         {crumb.label}
                       </button>                     </div>;           })}
-              </div>}           </div>}       </div>
+              </div>}           </div>}       </div>}
       {}       {layoutBreakpoint === "mobile" ? (
         <BottomSheet
           visible={Boolean(isOpen || isInfoPanelOpen)}
@@ -924,12 +913,13 @@ export function AnatomyViewer({   paused = false }: {
     };     checkTouch();     window.addEventListener("resize", checkTouch, {
       passive: true     });     return () => window.removeEventListener("resize", checkTouch);
   }, []);   const container = useRef<HTMLDivElement>(null);
-  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null); const longPressOriginRef = useRef<{ x: number; y: number } | null>(null); const activeTouchIdsRef = useRef<Set<number>>(new Set());
+  const [longPressRing, setLongPressRing] = useState<LongPressRingState | null>(null); const cancelLongPress = useCallback(() => { if (longPressTimerRef.current) { clearTimeout(longPressTimerRef.current); longPressTimerRef.current = null; } longPressOriginRef.current = null; setLongPressRing(null); }, []);
   useAtlasLayoutViewportListener(container);
   useEffect(() => { useAtlasLayout.getState().onStructureSelected(selectedOrganIds.length > 0); }, [selectedOrganIds.length]);   const pressAt = useRef<{
     x: number;     y: number;   } | null>(null);
   const clearDepthStack = useSceneStore(s => s.clearDepthStack);   const selectFromViewport = useSceneStore(s => s.selectFromViewport);   useCaseMarks();
-  const openMenu = useCallback((organId: string, x: number, y: number) => {     const start = pressAt.current;     if (start && Math.hypot(x - start.x, y - start.y) > DRAG_SLOP) return;
+  const openMenu = useCallback((organId: string, x: number, y: number) => { if (typeof window !== 'undefined' && (window.innerWidth < 768 || navigator.maxTouchPoints > 0)) return;     const start = pressAt.current;     if (start && Math.hypot(x - start.x, y - start.y) > DRAG_SLOP) return;
     const bounds = container.current?.getBoundingClientRect();     setMenu({       organId,
       x: x - (bounds?.left ?? 0),       y: y - (bounds?.top ?? 0)     });
   }, []);   const initialRestoredRef = useRef(false);   useEffect(() => {
@@ -955,16 +945,16 @@ export function AnatomyViewer({   paused = false }: {
       visibility: ("hidden" as const)     } : {}),     background: activeStudio.bg
   }} onPointerDownCapture={event => {     if (!(event.target instanceof HTMLCanvasElement)) return;     if (event.button === 2) pressAt.current = {
       x: event.clientX,       y: event.clientY     };
-    beginPress(event.clientX, event.clientY, event.pointerId); if (event.pointerType === "touch" && !isSoundMode && !scanEnabled) { if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current); const px = event.clientX; const py = event.clientY; longPressTimerRef.current = setTimeout(() => { if (pressTravelled()) return; const nearest = useSceneStore.getState().depthStack[0]; if (nearest) openMenu(nearest, px, py); }, 500); } }} onPointerUpCapture={event => { if (longPressTimerRef.current) { clearTimeout(longPressTimerRef.current); longPressTimerRef.current = null; } endPress(event.pointerId);
+    beginPress(event.clientX, event.clientY, event.pointerId); if (event.pointerType === "touch" && !isSoundMode && !scanEnabled) { activeTouchIdsRef.current.add(event.pointerId); if (activeTouchIdsRef.current.size > 1) { cancelLongPress(); } else { cancelLongPress(); const px = event.clientX; const py = event.clientY; longPressOriginRef.current = { x: px, y: py }; setLongPressRing({ active: true, x: px, y: py, key: Date.now() }); longPressTimerRef.current = setTimeout(() => { longPressTimerRef.current = null; setLongPressRing(null); if (pressTravelled() || activeTouchIdsRef.current.size > 1) return; const stNow = useSceneStore.getState(); const nearest = stNow.depthStack[0]; if (nearest) { try { navigator.vibrate?.(10); } catch {} if (!stNow.selectedOrganIds.includes(nearest)) { stNow.selectFromViewport(nearest, false); } stNow.focusOnOrgan(nearest); } }, LONG_PRESS_CONFIG.delayMs); } } }} onPointerUpCapture={event => { activeTouchIdsRef.current.delete(event.pointerId); cancelLongPress(); endPress(event.pointerId);
     allowImmediateRaycast();     if (!isSoundMode && !scanEnabled && event.target instanceof HTMLCanvasElement && (event.pointerType === "touch" || isTouchOrMobile) && !pressTravelled()) {       const now = performance.now();
       const prev = lastMobileCanvasTapRef.current;       const dist = Math.hypot(event.clientX - prev.x, event.clientY - prev.y);       if (now - prev.time > 35 && now - prev.time <= 340 && dist <= 28) {
         lastMobileCanvasTapRef.current = {           time: 0,           x: 0,
           y: 0         };         const stNow = useSceneStore.getState(); const hitId = stNow.depthStack[0]; if (hitId) { stNow.selectFromViewport(hitId, false); stNow.focusOnOrgan(hitId); } else { stNow.orientView("anterior"); stNow.fitView(); useAtlasLayout.getState().setActivePreset("anterior"); }       } else {         lastMobileCanvasTapRef.current = {
           time: now,           x: event.clientX,           y: event.clientY
         };       }     }
-  }} onPointerCancelCapture={event => { if (longPressTimerRef.current) { clearTimeout(longPressTimerRef.current); longPressTimerRef.current = null; } endPress(event.pointerId); }} onClickCapture={() => {
+  }} onPointerCancelCapture={event => { activeTouchIdsRef.current.delete(event.pointerId); cancelLongPress(); endPress(event.pointerId); }} onClickCapture={() => {
     allowImmediateRaycast();   }} onDoubleClickCapture={() => { allowImmediateRaycast(); }} onDoubleClick={event => { if (isSoundMode || scanEnabled || isTouchOrMobile) return; if (!(event.target instanceof HTMLCanvasElement)) return; const stNow = useSceneStore.getState(); const nearest = stNow.depthStack[0]; if (nearest) { stNow.selectFromViewport(nearest, false); stNow.focusOnOrgan(nearest); } else { stNow.orientView("anterior"); stNow.fitView(); useAtlasLayout.getState().setActivePreset("anterior"); } }} onContextMenuCapture={() => {     allowImmediateRaycast();   }} onPointerMove={event => {
-    beginTrack(event.clientX, event.clientY);     if (!consumeDepthStackReport()) clearDepthStack();   }} onClick={event => {
+    beginTrack(event.clientX, event.clientY); if (longPressOriginRef.current && Math.hypot(event.clientX - longPressOriginRef.current.x, event.clientY - longPressOriginRef.current.y) > LONG_PRESS_CONFIG.moveTolerancePx) { cancelLongPress(); }     if (!consumeDepthStackReport()) clearDepthStack();   }} onClick={event => {
     if (isSoundMode || scanEnabled) return;     if (isTouchOrMobile) return;     if (!(event.target instanceof HTMLCanvasElement)) return;
     if (pressTravelled()) return;     if (consumeClickReport()) return;     const stNow = useSceneStore.getState();
     const nearest = stNow.depthStack[0];     if (nearest) {       if (stNow.isolatedOrganIds !== null && stNow.isolatedOrganIds.length > 0 && !stNow.isolatedOrganIds.includes(nearest)) {
@@ -976,14 +966,14 @@ export function AnatomyViewer({   paused = false }: {
     }} />       {}       {showDoubleTapToast && <div dir="rtl" className="pointer-events-none md:hidden absolute inset-x-2 top-10 z-25 flex flex-col items-center">
           <div className={`pointer-events-none inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10px] font-black shadow-lg transition-opacity duration-300 ${isLightMode ? "border-sky-400/80 bg-white/95 text-black" : "border-[#26324d] bg-[#0b1120]/95 text-[#f1f5f9]"}`}>             <MousePointerClick size={13} className="shrink-0 text-[#d98a96]" />             <span>
               {at("المس أي جزء لعرض بياناته • اضغط مرتين لإعادة ضبط الزاوية", "Tap any part for info • Double-tap to Reset View")}             </span>           </div>
-        </div>}       {hasVisible3DModel && !scanEnabled && <div className={scanEnabled ? "pointer-events-none w-full max-md:mt-1 max-md:h-[28dvh] md:h-full md:ps-[430px] transition-all duration-200" : "h-full w-full touch-none"}>           <Canvas className={isSoundMode || scanEnabled ? "pointer-events-none" : undefined} camera={{
+        </div>}       <div style={{ zIndex: 0, transform: "translateZ(0)", visibility: hasVisible3DModel && !scanEnabled ? "visible" : "hidden" }} className="absolute inset-0 h-full w-full touch-none">           <Canvas className={isSoundMode || scanEnabled ? "pointer-events-none" : undefined} camera={{
         position: [0, 0.1, 1.55],         fov: 42,         near: 0.015,
         far: 16       }} dpr={[1, 2]} gl={{         alpha: true,
         antialias: true,         powerPreference: "high-performance",         stencil: false,
         depth: true,         logarithmicDepthBuffer: false,         toneMapping: THREE.ACESFilmicToneMapping,
         toneMappingExposure: ATLAS_STYLE.rendering.toneMappingExposure,         outputColorSpace: THREE.SRGBColorSpace       }} frameloop={paused ? "never" : isSoundMode || scanEnabled ? "always" : "demand"}>
-            <Suspense fallback={null}>               <AnatomyScene manifest={manifest} onContextMenu={openMenu} />             </Suspense>
-            {!scanEnabled && !isSoundMode && <PointerRouting splitting={splitting} />}           </Canvas>         </div>}
+            <Suspense fallback={null}>               <MemoAnatomyScene manifest={manifest} onContextMenu={openMenu} />             </Suspense>
+            {!scanEnabled && !isSoundMode && <PointerRouting splitting={splitting} />}           </Canvas>         </div>
       {!isSoundMode && !scanEnabled && <LassoSelect container={container} />}       {!isSoundMode && !scanEnabled && <LabelOverlay panel={FULL_CANVAS} />}       {!isSoundMode && !scanEnabled && hasVisible3DModel && <LeftSelectionInspectorPanel />}
       {!isSoundMode && !scanEnabled && hasVisible3DModel && <RemovedPartsUndoBar />}       {!isSoundMode && !scanEnabled && <CompleteAnatomyBottomDock />}       <div className="pointer-events-none absolute top-3 bottom-3 left-3 sm:left-4 z-30 flex max-w-[calc(100vw-24px)] flex-col items-start justify-start gap-2">
         <HeartControls />         <BreathControls />         <ScanControls />
@@ -992,5 +982,6 @@ export function AnatomyViewer({   paused = false }: {
       {!isSoundMode && !scanEnabled && hasVisible3DModel && <IlluminationBar />}       {!isSoundMode && !scanEnabled && hasVisible3DModel && <ViewpointBar />}
       {!isSoundMode && !scanEnabled && hasVisible3DModel && <ViewportControls hasActivePanelContent={selectedOrganIds.length > 0 || isReproductiveSystemOpen || !hiddenSystems.includes("lymphatic")} />}
       <AtlasLoadingBar />
-      <PerfDebugOverlay />       {!isSoundMode && !scanEnabled && hasVisible3DModel && <StructureMenu target={menu} onClose={() => setMenu(null)} />}
+      <PerfDebugOverlay />
+      <LongPressRing state={longPressRing} />       {!isSoundMode && !scanEnabled && hasVisible3DModel && <StructureMenu target={menu} onClose={() => setMenu(null)} />}
     </div>; }

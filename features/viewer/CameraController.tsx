@@ -302,10 +302,10 @@ export function CameraController({
     const aspect =
       size.width > 0 && size.height > 0 ? size.width / size.height : perspective.aspect || 1;
     const distance = framingDistance(radius, perspective.fov, Math.max(aspect, 0.55));
-    const initTopBarOffset = 0.055;
+    const initTopBarOffset = 0.0;
 
     desiredTarget.current.set(centre.x, centre.y + initTopBarOffset, centre.z);
-    desiredPosition.current.set(centre.x, centre.y + initTopBarOffset, centre.z + distance * 1.04);
+    desiredPosition.current.set(centre.x, centre.y + initTopBarOffset, centre.z + distance * 1.12);
 
     if (isFirstFrame) {
       camera.position.copy(desiredPosition.current);
@@ -753,7 +753,7 @@ export function CameraController({
   // ── Soft Pan Target Clamping ─────────────────────────────────────────────
   const clampOrbitTarget = useCallback(
     (orbit: OrbitControlsImpl) => {
-      if (scanEnabled || heartEnabled) return;
+      if (!orbit || !orbit.target || !camera || scanEnabled || heartEnabled) return;
       const hasIso = Boolean(isolatedOrganIds && isolatedOrganIds.length > 0);
       const activeBox = hasIso
         ? (studyEnvelope(isolatedOrganIds!, boxes.current) ?? bounds ?? canonicalFullBodyBox)
@@ -944,7 +944,7 @@ export function CameraController({
       maxDistance={CAMERA_LIMITS.maxDistance}
       minPolarAngle={CAMERA_LIMITS.minPolarAngle}
       maxPolarAngle={CAMERA_LIMITS.maxPolarAngle}
-      zoomToCursor
+      zoomToCursor={false}
       screenSpacePanning
       enablePan
       makeDefault

@@ -8,7 +8,7 @@
  */
 
 .atlas-root {
-  --atlas-title: #d98a96;
+  --atlas-title: #34d399;
   --atlas-text-primary: #f1f5f9;
   --atlas-text-secondary: #94a3b8;
   font-family: 'Plus Jakarta Sans', 'DM Sans', 'IBM Plex Sans Arabic', var(--font-inter), 'Inter', var(--font-cairo), 'Cairo', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
@@ -31,7 +31,7 @@
 }
 
 .atlas-root canvas:active {
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22' fill='none'%3E%3Cpath d='M2 2L8.2 17.8L10.9 11.6L17.2 8.9L2 2Z' fill='%23d98a96' stroke='%23ece7e0' stroke-width='1.35' stroke-linejoin='round'/%3E%3C/svg%3E") 2 2, default !important;
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22' fill='none'%3E%3Cpath d='M2 2L8.2 17.8L10.9 11.6L17.2 8.9L2 2Z' fill='%2334d399' stroke='%23ece7e0' stroke-width='1.35' stroke-linejoin='round'/%3E%3C/svg%3E") 2 2, default !important;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -75,7 +75,7 @@
 .atlas-root.atlas-theme-dark [class*="bg-[#1e293b]"],
 .atlas-root.atlas-theme-dark [class*="bg-[#26324d]"] {
   background-color: rgba(30, 41, 59, 0.76) !important;
-  border-color: rgba(217, 138, 150, 0.35) !important;
+  border-color: rgba(52, 211, 153, 0.38) !important;
 }
 
 .atlas-root.atlas-theme-dark [class*="border-[#26324d]"],
@@ -86,14 +86,14 @@
 
 .atlas-root.atlas-theme-dark [class*="border-[#3b4d71]"],
 .atlas-root.atlas-theme-dark [class*="border-[#3b4d71]"] {
-  border-color: rgba(217, 138, 150, 0.45) !important;
+  border-color: rgba(52, 211, 153, 0.48) !important;
 }
 
 .atlas-root.atlas-theme-dark h1,
 .atlas-root.atlas-theme-dark h2,
 .atlas-root.atlas-theme-dark h3,
 .atlas-root.atlas-theme-dark h4 {
-  color: #d98a96 !important;
+  color: #34d399 !important;
 }
 
 .atlas-root.atlas-theme-dark p {
@@ -166,7 +166,7 @@
 .atlas-root.atlas-theme-light [class*="bg-[#26324d]"] {
   background-image: none !important;
   background-color: rgba(255, 255, 255, 0.78) !important;
-  border-color: rgba(190, 18, 60, 0.32) !important;
+  border-color: rgba(5, 150, 105, 0.32) !important;
   color: #0f172a !important;
 }
 
@@ -180,7 +180,7 @@
 
 .atlas-root.atlas-theme-light [class*="border-[#3b4d71]"],
 .atlas-root.atlas-theme-light [class*="border-[#3b4d71]"] {
-  border-color: rgba(190, 18, 60, 0.42) !important;
+  border-color: rgba(5, 150, 105, 0.44) !important;
 }
 
 /* Main headings in Light Mode keep the signature burgundy-rose identity */
@@ -189,7 +189,7 @@
 .atlas-root.atlas-theme-light h3,
 .atlas-root.atlas-theme-light h4,
 .atlas-root.atlas-theme-light [class*="text-[#d98a96]"] {
-  color: #be123c !important;
+  color: #059669 !important;
 }
 
 /* Primary & Secondary text in Light Mode match glass-theme.css (#0f172a & #334155) */
@@ -257,7 +257,7 @@
   border-radius: 9999px;
   background: linear-gradient(
     to right,
-    #d98a96 0 var(--scan-fill, 50%),
+    #10b981 0 var(--scan-fill, 50%),
     #26324d var(--scan-fill, 50%) 100%
   );
 }
@@ -283,7 +283,7 @@
   border-radius: 9999px;
   background: linear-gradient(
     to right,
-    #d98a96 0 var(--scan-fill, 50%),
+    #10b981 0 var(--scan-fill, 50%),
     #26324d var(--scan-fill, 50%) 100%
   );
 }
@@ -338,7 +338,7 @@
 /* Visible clinical scrollbar for Breath/Heart/Scan panels */
 .atlas-scrollbar {
   scrollbar-width: thin !important;
-  scrollbar-color: #d98a96 rgba(15, 23, 42, 0.35) !important;
+  scrollbar-color: #34d399 rgba(15, 23, 42, 0.35) !important;
 }
 .atlas-scrollbar::-webkit-scrollbar {
   display: block !important;
@@ -352,11 +352,11 @@
 }
 .atlas-scrollbar::-webkit-scrollbar-thumb {
   display: block !important;
-  background: rgba(217, 138, 150, 0.75) !important;
+  background: rgba(52, 211, 153, 0.72) !important;
   border-radius: 9999px !important;
 }
 .atlas-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #d98a96 !important;
+  background: #34d399 !important;
 }
 
 
@@ -376,4 +376,85 @@ body:has(.atlas-root) > div {
 .atlas-root canvas {
   touch-action: none !important;
   overscroll-behavior: contain;
+}
+
+/* ═══ Mobile Page Lock, Canvas Layer Isolation & Compositing Fix ═══ */
+html:has(.atlas-root),
+body:has(.atlas-root) {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100dvh !important;
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.atlas-root {
+  position: fixed !important;
+  inset: 0 !important;
+  height: 100dvh !important;
+  overscroll-behavior: none !important;
+  -webkit-tap-highlight-color: transparent;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.atlas-root canvas {
+  touch-action: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  transform: translateZ(0);
+}
+
+.scrollable,
+.atlas-scrollbar {
+  overflow-y: auto;
+  overscroll-behavior: contain !important;
+  touch-action: pan-y !important;
+}
+
+/* Fix mobile Chrome/Safari WebGL black-canvas compositing bug caused by backdrop-filter over WebGL */
+@media (max-width: 767px) {
+  .atlas-root [class*="backdrop-blur"] {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+/* ═══ Unified Code Blue Atlas Emerald-Teal Landing Theme inside 3D Studio ═══ */
+.atlas-root.atlas-theme-dark [class*="text-[#d98a96]"] {
+  color: #34d399 !important;
+}
+.atlas-root.atlas-theme-dark [class*="border-[#d98a96]"] {
+  border-color: rgba(52, 211, 153, 0.65) !important;
+}
+.atlas-root.atlas-theme-dark [class*="bg-[#d98a96]"] {
+  background-color: #10b981 !important;
+}
+.atlas-root.atlas-theme-dark [class*="bg-[#d98a96]/"] {
+  background-color: rgba(16, 185, 129, 0.22) !important;
+}
+.atlas-root.atlas-theme-dark [class*="ring-[#d98a96]"] {
+  --tw-ring-color: rgba(52, 211, 153, 0.4) !important;
+}
+.atlas-root.atlas-theme-light [class*="border-[#d98a96]"] {
+  border-color: rgba(5, 150, 105, 0.55) !important;
+}
+.atlas-root.atlas-theme-light [class*="bg-[#d98a96]"] {
+  background-color: #059669 !important;
+  color: #ffffff !important;
+}
+.atlas-root.atlas-theme-light [class*="bg-[#d98a96]/"] {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+}
+.atlas-root input[type="range"] {
+  accent-color: #10b981 !important;
+}
+
+.atlas-root .overflow-x-auto,
+.atlas-root .scrollable-x {
+  touch-action: pan-x !important;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
 }

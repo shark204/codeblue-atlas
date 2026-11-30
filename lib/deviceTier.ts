@@ -63,7 +63,7 @@ export function detectHardwareTier(): DeviceTier {
     return "medium";
   }
 
-  if (width >= 1200 && cores >= 6 && (mem === undefined || mem >= 8) && dpr >= 1) {
+  if (width >= 1024 && (mem === undefined || mem > 2)) {
     return "high";
   }
 
@@ -92,7 +92,7 @@ export function getTierBudget(
       maxResidentSystems: 2,
       allowIdlePrefetch: false,
       maxTextureSize: 1024,
-      preferLod0Only: !forceHd && net.isSlowConnection,
+      preferLod0Only: false,
     };
   }
 
@@ -107,7 +107,7 @@ export function getTierBudget(
       maxResidentSystems: 4,
       allowIdlePrefetch: !net.saveData && net.effectiveType === "4g",
       maxTextureSize: 1024,
-      preferLod0Only: !forceHd && net.isSlowConnection,
+      preferLod0Only: false,
     };
   }
 

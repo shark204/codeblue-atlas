@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from "react";
-import { Activity, Cpu, Download, Gauge, RefreshCw, Sparkles } from "lucide-react";
+import { Activity, Cpu, Gauge, RefreshCw, Sparkles } from "lucide-react";
 import { useAtlasLocale } from "@/lib/atlasI18n";
 import { useQualityStore, type QualityPreference } from "@/lib/deviceTier";
 import { formatBytes, useAtlasPerfStore } from "@/lib/atlasPerf";
@@ -9,8 +9,7 @@ import { ATLAS_Z } from "@/stores/useAtlasLayout";
 
 /**
  * Thin non-blocking top progress bar with staged status text
- * ("Loading skeleton… → Refining detail…"), real bytes progress,
- * and a "Load HD" button when on saveData / 2G / 3G connections.
+ * ("Loading skeleton… → Refining detail…") and real bytes progress.
  */
 export function AtlasLoadingBar() {
   const { at } = useAtlasLocale();
@@ -19,10 +18,6 @@ export function AtlasLoadingBar() {
   const bytesLoaded = useAtlasPerfStore((s) => s.bytesLoaded);
   const bytesTotal = useAtlasPerfStore((s) => s.bytesTotal);
   const contextLost = useAtlasPerfStore((s) => s.contextLost);
-
-  const budget = useQualityStore((s) => s.budget);
-  const network = useQualityStore((s) => s.network);
-  const enableHdOverride = useQualityStore((s) => s.enableHdOverride);
 
   if (contextLost) {
     return (
@@ -43,58 +38,36 @@ export function AtlasLoadingBar() {
     stage === "loading-skeleton" ||
     stage === "refining-detail";
 
+  if (!isLoading) return null;
+
   const statusText =
     stage === "loading-manifest"
       ? at("جارٍ تجهيز فهرس الأطلس…", "Preparing atlas manifest…")
       : stage === "loading-skeleton"
         ? at("جارٍ تحميل الهيكل العظمي…", "Loading skeleton…")
-        : stage === "refining-detail"
-          ? at("جارٍ تحسين التفاصيل عالية الدقة…", "Refining HD detail…")
-          : "";
+        : at("جارٍ تحسين التفاصيل عالية الدقة…", "Refining HD detail…");
 
   return (
-    <>
-      {isLoading && (
+    <div
+      style={{ zIndex: ATLAS_Z.floating }}
+      className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center"
+    >
+      <div className="h-[2.5px] w-full overflow-hidden bg-[#1e293b]/70">
         <div
-          style={{ zIndex: ATLAS_Z.floating }}
-          className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center"
-        >
-          <div className="h-[2.5px] w-full bg-[#1e293b]/70 overflow-hidden">
-            <div
-              className="h-full bg-gradient-to-r from-cyan-400 via-[#d98a96] to-emerald-400 transition-[width] duration-150 ease-out"
-              style={{ width: `${Math.max(12, Math.round(progress * 100))}%` }}
-            />
-          </div>
-          <div className="mt-1.5 inline-flex items-center gap-2 rounded-full border border-[#26324d] bg-[#0b1120]/90 px-3 py-1 text-[10px] font-bold text-[#f1f5f9] shadow-lg backdrop-blur-md">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-400" />
-            <span>{statusText}</span>
-            {bytesTotal > 0 && (
-              <span className="font-mono text-[9.5px] text-[#94a3b8]">
-                {formatBytes(bytesLoaded)} / {formatBytes(bytesTotal)}
-              </span>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Slow connection / Save-Data banner with one-tap "Load HD" */}
-      {budget.preferLod0Only && network.isSlowConnection && !isLoading && (
-        <div
-          style={{ zIndex: ATLAS_Z.floating }}
-          onPointerDown={(e) => e.stopPropagation()}
-          className="pointer-events-auto absolute left-1/2 top-11 -translate-x-1/2"
-        >
-          <button
-            type="button"
-            onClick={enableHdOverride}
-            className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/50 bg-[#0f172a]/92 px-3 py-1 text-[10px] font-black text-cyan-200 shadow-lg backdrop-blur-md transition hover:border-[#d98a96] hover:text-white"
-          >
-            <Download size={11} className="text-cyan-400" />
-            <span>{at("وضع التوفير نشط · تحميل الدقة الكاملة HD", "Data-Saver Mode · Load HD")}</span>
-          </button>
-        </div>
-      )}
-    </>
+          className="h-full bg-gradient-to-r from-cyan-400 via-[#d98a96] to-emerald-400 transition-[width] duration-150 ease-out"
+          style={{ width: `${Math.max(12, Math.round(progress * 100))}%` }}
+        />
+      </div>
+      <div className="mt-1.5 inline-flex items-center gap-2 rounded-full border border-[#26324d] bg-[#0b1120]/90 px-3 py-1 text-[10px] font-bold text-[#f1f5f9] shadow-lg backdrop-blur-md">
+        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-400" />
+        <span>{statusText}</span>
+        {bytesTotal > 0 && (
+          <span className="font-mono text-[9.5px] text-[#94a3b8]">
+            {formatBytes(bytesLoaded)} / {formatBytes(bytesTotal)}
+          </span>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -126,7 +99,7 @@ export function PerfDebugOverlay() {
       dir="ltr"
       onPointerDown={(e) => e.stopPropagation()}
       style={{ zIndex: ATLAS_Z.modals }}
-      className="pointer-events-auto fixed left-2 bottom-20 w-64 rounded-2xl border border-cyan-400/45 bg-[#0b1120]/94 p-3 font-mono text-[10px] text-[#f1f5f9] shadow-2xl backdrop-blur-xl"
+      className="pointer-events-auto fixed bottom-20 left-2 w-64 rounded-2xl border border-cyan-400/45 bg-[#0b1120]/94 p-3 font-mono text-[10px] text-[#f1f5f9] shadow-2xl backdrop-blur-xl"
     >
       <div className="mb-2 flex items-center justify-between border-b border-[#26324d] pb-1.5">
         <span className="inline-flex items-center gap-1.5 font-bold text-cyan-300">
@@ -139,7 +112,7 @@ export function PerfDebugOverlay() {
 
       <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-[9.5px]">
         <div className="text-[#94a3b8]">FPS / DPR</div>
-        <div className={stats.fps < 30 ? "text-rose-400 font-bold" : "text-emerald-400 font-bold"}>
+        <div className={stats.fps < 30 ? "font-bold text-rose-400" : "font-bold text-emerald-400"}>
           {stats.fps} fps · {stats.dpr}x
         </div>
 
@@ -165,7 +138,7 @@ export function PerfDebugOverlay() {
         <div>{formatBytes(bytesLoaded)}</div>
       </div>
 
-      <div className="mt-2 border-t border-[#26324d] pt-1.5 space-y-0.5 text-[9px]">
+      <div className="mt-2 space-y-0.5 border-t border-[#26324d] pt-1.5 text-[9px]">
         <div className="flex justify-between">
           <span className="text-[#94a3b8]">lod0-visible:</span>
           <span className="text-cyan-300">{marks["atlas:lod0-visible"] ?? "—"} ms</span>
@@ -180,7 +153,6 @@ export function PerfDebugOverlay() {
         </div>
       </div>
 
-      {/* Manual Quality Switcher (Auto / Low / High) */}
       <div className="mt-2.5 flex items-center gap-1 border-t border-[#26324d] pt-2">
         <Cpu size={11} className="shrink-0 text-[#94a3b8]" />
         {(["auto", "low", "high"] as QualityPreference[]).map((opt) => (
@@ -203,7 +175,7 @@ export function PerfDebugOverlay() {
 }
 
 /**
- * Compact quality selector pill (Auto / Low / High) suitable for TopBar or Settings.
+ * Compact quality selector pill (Auto / Low / High) for TopBar.
  */
 export function QualitySwitcherPill() {
   const { at } = useAtlasLocale();
