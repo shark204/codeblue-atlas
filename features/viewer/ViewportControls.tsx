@@ -80,13 +80,12 @@ export function ViewportControls({
   const hideFloating = breakpoint === "mobile" && !isLandscapePhone && mobileSheet === "full";
 
   const handleReset = () => {
-    orientView("anterior");
-    fitView();
+    window.dispatchEvent(new CustomEvent("atlas-camera-action", { detail: { action: "reset" } }));
     setActivePreset("anterior");
   };
 
   const handleFit = () => {
-    fitView();
+    window.dispatchEvent(new CustomEvent("atlas-camera-action", { detail: { action: "fit" } }));
   };
 
   const surfaceCls = isLight

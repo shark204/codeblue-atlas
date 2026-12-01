@@ -502,9 +502,9 @@ export function CameraController({
         Math.max(boxSize.x, boxSize.y, boxSize.z, 0.12) *
         (heartEnabled ? 0.68 : 0.48);
 
-      const scanScale = scanEnabled ? (isMobileCanvas ? 1.18 : 1.12) : heartEnabled ? 1.38 : 1.0;
+      const scanScale = scanEnabled ? (isMobileCanvas ? 1.18 : 1.12) : heartEnabled ? 1.38 : 1.05;
       const targetDist = THREE.MathUtils.clamp(
-        framingDistance(radius, perspective.fov, freeAspect) * scanScale * (scanEnabled ? 1 : Math.sqrt(safeAreaComp)),
+        framingDistance(radius, perspective.fov, freeAspect) * scanScale,
         orbit.minDistance,
         orbit.maxDistance,
       );
@@ -548,6 +548,42 @@ export function CameraController({
     startTween,
     invalidate,
   ]);
+
+  // Atomic Reset (Anterior + Full Model) & Fit listener for ViewportControls buttons and R/F keys
+  useEffect(() => {
+    const onCameraAction = (ev: Event) => {
+      const action = (ev as CustomEvent<{ action?: "fit" | "reset" }>).detail?.action;
+      const orbit = controls.current;
+      if (!action || !orbit || !("fov" in camera)) return;
+      const perspective = camera as THREE.PerspectiveCamera;
+      orientOrbit.current.active = false;
+      flingVelocity.current.dTheta = 0; flingVelocity.current.dPhi = 0;
+      const curState = useSceneStore.getState();
+      const curRegion = curState.mobileBodyRegion;
+      const curSel = curState.selectedOrganIds;
+      const fullBodyRef = bounds && !bounds.isEmpty() && bounds.max.y - bounds.min.y > 1.2 ? bounds : canonicalFullBodyBox;
+      let framing: THREE.Box3 | null = action === "fit" && curSel.length > 0 && !scanEnabled && !heartEnabled ? studyEnvelope(curSel, boxes.current) : null;
+      if (!framing) {
+        if (isolatedOrganIds && isolatedOrganIds.length > 0) framing = studyEnvelope(isolatedOrganIds, boxes.current) ?? fullBodyRef.clone();
+        else if (curRegion !== "all") framing = studyEnvelope(foregroundOrganIds.length > 0 ? foregroundOrganIds : boxes.current.keys(), boxes.current) ?? fullBodyRef.clone();
+        else framing = fullBodyRef.clone();
+      } else { framing = framing.clone(); }
+      const centre = framing.getCenter(new THREE.Vector3());
+      const boxSize = framing.getSize(new THREE.Vector3());
+      const insets = useAtlasLayout.getState().getFreeViewportInsets(hasActivePanelContent);
+      const freeAspect = Math.max(size.width - insets.left - insets.right, 160) / Math.max(size.height - insets.top - insets.bottom, 160);
+      const isSingleSel = action === "fit" && curSel.length > 0;
+      const radius = Math.max(boxSize.x, boxSize.y, boxSize.z, isSingleSel ? 0.06 : 0.14) * (isSingleSel ? 0.62 : 0.50);
+      const targetDist = THREE.MathUtils.clamp(framingDistance(radius, perspective.fov, freeAspect) * 1.06, orbit.minDistance, orbit.maxDistance);
+      const offsetFrom = camera.position.clone().sub(orbit.target);
+      const dir = action === "reset" ? new THREE.Vector3(0, 0.04, 1).normalize() : offsetFrom.lengthSq() > 1e-6 ? offsetFrom.normalize() : new THREE.Vector3(0, 0.04, 1).normalize();
+      desiredTarget.current.copy(centre);
+      desiredPosition.current.copy(centre).addScaledVector(dir, targetDist);
+      startTween("both", CAMERA_LIMITS.presetTweenDurationS);
+    };
+    window.addEventListener("atlas-camera-action", onCameraAction);
+    return () => window.removeEventListener("atlas-camera-action", onCameraAction);
+  }, [camera, bounds, boxes, canonicalFullBodyBox, isolatedOrganIds, foregroundOrganIds, scanEnabled, heartEnabled, hasActivePanelContent, size.width, size.height, startTween]);
 
   // ── Unified Pointer Events (Mobile fling inertia + Shift+Left Pan) ───────
   useEffect(() => {
@@ -676,10 +712,9 @@ export function CameraController({
 
       const lower = e.key.toLowerCase();
 
-      // R -> Reset view (Anterior + full fit)
+      // R -> Reset view (Anterior + full body fit atomically)
       if (lower === "r") {
-        useSceneStore.getState().orientView("anterior");
-        useSceneStore.getState().fitView();
+        window.dispatchEvent(new CustomEvent("atlas-camera-action", { detail: { action: "reset" } }));
         useAtlasLayout.getState().setActivePreset("anterior");
         e.preventDefault();
         return;
@@ -687,7 +722,7 @@ export function CameraController({
 
       // F -> Frame selected or whole model
       if (lower === "f") {
-        useSceneStore.getState().fitView();
+        window.dispatchEvent(new CustomEvent("atlas-camera-action", { detail: { action: "fit" } }));
         e.preventDefault();
         return;
       }
