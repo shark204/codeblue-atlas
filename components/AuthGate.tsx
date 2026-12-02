@@ -433,18 +433,27 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
                 {isAr ? "سجل الدخول لفتح أطلس التشريح 3D واستوديو تشريح الأعضاء" : "Sign in to unlock the Interactive 3D Human Anatomy & Organs Atelier"}
               </p>
 
-            <div className="relative mb-4 overflow-hidden rounded-2xl border border-emerald-400/20 bg-emerald-950/35 px-4 py-2.5">
-              <div className="flex items-center justify-between gap-3">
-                <svg viewBox="0 0 120 52" className="h-10 w-28 shrink-0" fill="none" aria-hidden="true">
-                  <ellipse cx="60" cy="26" rx="46" ry="16" stroke="#34d399" strokeOpacity="0.5" strokeWidth="1.5" />
-                  <ellipse cx="60" cy="26" rx="30" ry="22" stroke="#fbbf24" strokeOpacity="0.45" strokeWidth="1.3" strokeDasharray="3 3" />
-                  <circle cx="60" cy="26" r="8" fill="#10b981" fillOpacity="0.22" stroke="#6ee7b7" strokeWidth="1.6" />
-                  <circle cx="96" cy="18" r="2.6" fill="#fbbf24" />
-                  <circle cx="26" cy="33" r="2.2" fill="#34d399" />
-                </svg>
-                <div className="text-right font-mono text-[10px] leading-relaxed text-emerald-200/75">
-                  <div className="text-amber-300/90">WEBGL · 13 SYSTEMS</div>
-                  <div>atlas.codebluebank.com</div>
+            <div className="relative mb-4 overflow-hidden rounded-2xl border border-emerald-400/25 bg-gradient-to-r from-[#041816] via-[#072420] to-[#08131d] px-3.5 py-2.5">
+              <div
+                className="pointer-events-none absolute -left-6 top-1/2 h-24 w-24 -translate-y-1/2 rounded-full blur-2xl"
+                style={{ background: "rgba(16, 185, 129, 0.32)" }}
+              />
+              <div className="relative flex items-center justify-between gap-3">
+                <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-emerald-400/35 bg-slate-950/70 shadow-[0_0_22px_rgba(16,185,129,0.28)]">
+                  <img
+                    src="/atlas-holo-core.png"
+                    alt="Code Blue 3D Anatomy Hologram"
+                    className="h-full w-full object-cover scale-110"
+                  />
+                  <div className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-inset ring-emerald-300/25" />
+                </div>
+                <div className="min-w-0 flex-1 text-end font-mono leading-snug">
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2 py-0.5 text-[9.5px] font-bold tracking-wider text-emerald-300">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    <span>3D WEBGL · 13 SYSTEMS</span>
+                  </div>
+                  <div className="mt-1 text-[10.5px] text-amber-200/90">Full-Body Dissection &amp; Organs Atelier</div>
+                  <div className="text-[10px] text-emerald-200/65">atlas.codebluebank.com</div>
                 </div>
               </div>
             </div>
