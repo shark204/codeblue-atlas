@@ -14,7 +14,9 @@ import { useAtlasLocale } from "@/lib/atlasI18n";
 import { useUIStore } from "@/stores/uiStore";
 import { useOrganAtelierStore } from "@/features/study/StudyPanel";
 
-const MAIN_URL = process.env.NEXT_PUBLIC_MAIN_URL || "https://mrcs-bank.vercel.app";
+import { AuthHeaderButton, useAppAuth } from "@/components/AuthGate";
+
+const MAIN_URL = process.env.NEXT_PUBLIC_MAIN_URL || "https://codebluebank.com";
 
 function AtlasBootLoader() {
   return (
@@ -50,6 +52,7 @@ const AtlasScreen = dynamic(() => import("@/components/screens/AtlasScreen"), {
 });
 
 export default function StandaloneAtlasPage() {
+  const { requireAuth } = useAppAuth();
   const [mounted, setMounted] = useState(false);
   const [enteredAtlas, setEnteredAtlas] = useState(false);
   const [initialTab, setInitialTab] = useState<"atlas" | "organs">("atlas");
@@ -87,15 +90,19 @@ export default function StandaloneAtlasPage() {
   };
 
   const openFullAtlas = () => {
-    setInitialTab("atlas");
-    useOrganAtelierStore.getState().setActiveTab("atlas");
-    setEnteredAtlas(true);
+    requireAuth(() => {
+      setInitialTab("atlas");
+      useOrganAtelierStore.getState().setActiveTab("atlas");
+      setEnteredAtlas(true);
+    });
   };
 
   const openSingleOrganAtelier = () => {
-    setInitialTab("organs");
-    useOrganAtelierStore.getState().setActiveTab("organs");
-    setEnteredAtlas(true);
+    requireAuth(() => {
+      setInitialTab("organs");
+      useOrganAtelierStore.getState().setActiveTab("organs");
+      setEnteredAtlas(true);
+    });
   };
 
   if (!mounted) return <AtlasBootLoader />;
@@ -140,6 +147,7 @@ export default function StandaloneAtlasPage() {
         </div>
 
         <div className="flex items-center gap-1.5 text-xs">
+          <AuthHeaderButton isAr={isAr} isLight={isLight} />
           <a
             href={MAIN_URL}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border transition ${

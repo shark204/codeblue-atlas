@@ -735,7 +735,7 @@ function CompleteAnatomyBottomDock() {   const {     isAr,
                       tabIndex={0}
                       onClick={() => {
                         setRadialHubOpen(false);
-                        if (typeof window !== "undefined") window.location.href = (process.env.NEXT_PUBLIC_SOUNDS_URL || "https://codeblue-sounds.vercel.app");
+                        if (typeof window !== "undefined") window.location.href = (process.env.NEXT_PUBLIC_SOUNDS_URL || "https://ecg.codebluebank.com");
                       }}
                       className="cursor-pointer group"
                     >
@@ -752,7 +752,7 @@ function CompleteAnatomyBottomDock() {   const {     isAr,
                       tabIndex={0}
                       onClick={() => {
                         setRadialHubOpen(false);
-                        if (typeof window !== "undefined") window.location.href = (process.env.NEXT_PUBLIC_RADIOLOGY_URL || "https://codeblue-radiology.vercel.app");
+                        if (typeof window !== "undefined") window.location.href = (process.env.NEXT_PUBLIC_RADIOLOGY_URL || "https://radiology.codebluebank.com");
                       }}
                       className="cursor-pointer group"
                     >

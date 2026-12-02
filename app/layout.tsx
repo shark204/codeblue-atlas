@@ -1,18 +1,31 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import "./globals.css";
 import "./glass-theme.css";
 import SkyBackground from "@/components/SkyBackground";
+import AuthGate from "@/components/AuthGate";
 import { ServiceWorkerRegistrar } from "@/components/ServiceWorkerRegistrar";
 
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+};
+
 export const metadata: Metadata = {
-  metadataBase: new URL("https://codeblue-atlas.vercel.app"),
+  manifest: "/manifest.json",
+  appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "Code Blue Atlas" },
+  metadataBase: new URL("https://atlas.codebluebank.com"),
   title: "Code Blue — 3D Atlas",
   description: "Interactive 3D Human Anatomy Atlas & Organs Dissection Atelier.",
   openGraph: {
     title: "Code Blue — 3D Atlas",
     description: "Interactive 3D Human Anatomy Atlas & Organs Dissection Atelier.",
-    url: "https://codeblue-atlas.vercel.app",
+    url: "https://atlas.codebluebank.com",
     siteName: "Code Blue — 3D Atlas",
     type: "website",
     images: [
@@ -78,7 +91,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         `}</Script>
         <Sky governorate="القاهرة" showSwitcher={false} />
         <div className="cb-glass" style={{ position: "relative", zIndex: 1 }}>
-          {children}
+          <AuthGate>{children}</AuthGate>
         </div>
         <ServiceWorkerRegistrar />
       </body>
